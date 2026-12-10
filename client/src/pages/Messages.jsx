@@ -9,6 +9,7 @@ import Dialog from '../components/Dialog';
 import { ChatSkeleton, ListSkeleton } from '../components/Skeleton';
 import { useLive } from '../lib/live';
 import { describeDistance } from '../lib/distance';
+import { dayKey, dayLabel, fullStamp, listStamp, timeOf } from '../lib/dates';
 import toast from 'react-hot-toast';
 
 
@@ -17,7 +18,6 @@ const NEAR_BOTTOM = 96; // px from the bottom that still counts as "reading the 
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 const ChatWindow = () => {
   const { userId } = useParams();
@@ -244,10 +244,18 @@ const ChatWindow = () => {
             </div>
           )}
 
-          {status === 'ready' && messages.map((msg) => {
+          {status === 'ready' && messages.map((msg, i) => {
             const isMe = msg.sender_id === user.id;
+            // A day heading wherever the date changes.
+            const newDay = i === 0 || dayKey(msg.created_at) !== dayKey(messages[i - 1].created_at);
             return (
-              <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+              <React.Fragment key={msg.id}>
+              {newDay && (
+                <p className="flex items-center gap-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400 before:h-px before:flex-1 before:bg-white/10 after:h-px after:flex-1 after:bg-white/10">
+                  <time dateTime={msg.created_at}>{dayLabel(msg.created_at)}</time>
+                </p>
+              )}
+              <div className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-4 py-2 ${
                   isMe ? 'bg-primary text-ink rounded-br-none' : 'bg-dark-light text-gray-200 rounded-bl-none'
                 }`}>
@@ -262,11 +270,12 @@ const ChatWindow = () => {
                   ) : (
                     <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{msg.content}</p>
                   )}
-                  <span className="text-xs tabular-nums opacity-70 block text-right mt-1">
+                  <time dateTime={msg.created_at} title={fullStamp(msg.created_at)} className="text-xs tabular-nums opacity-70 block text-right mt-1">
                     {timeOf(msg.created_at)}
-                  </span>
+                  </time>
                 </div>
               </div>
+              </React.Fragment>
             );
           })}
 
@@ -391,12 +400,14 @@ const MessagesLayout = () => {
                 <div className="flex justify-between items-baseline">
                   <h3 className="font-semibold truncate text-white text-sm">{conv.nickname || conv.username}</h3>
                   <span className="text-xs tabular-nums text-gray-400">
-                    {conv.last_message_time ? new Date(conv.last_message_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                    {conv.last_message_time && <time dateTime={conv.last_message_time} title={fullStamp(conv.last_message_time)}>{listStamp(conv.last_message_time)}</time>}
                   </span>
                 </div>
-                <p className={`text-xs truncate ${unread ? 'text-white font-semibold' : 'text-gray-400'}`}>{conv.last_message || 'Say hello'}</p>
+                <div className="flex items-center gap-2">
+                  <p className={`flex-1 min-w-0 text-xs truncate ${unread ? 'text-white font-semibold' : 'text-gray-400'}`}>{conv.last_message || 'Say hello'}</p>
+                  {unread && <span aria-hidden="true" className="w-2.5 h-2.5 shrink-0 rounded-full bg-primary" />}
+                </div>
               </div>
-              {unread && <span aria-hidden="true" className="w-2.5 h-2.5 shrink-0 rounded-full bg-primary" />}
             </Link>
             );
           })}

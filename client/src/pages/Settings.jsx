@@ -98,15 +98,6 @@ const Settings = () => {
 
           <fieldset className="pt-4 border-t border-white/10 space-y-4">
             <legend className="pt-4 text-lg font-semibold text-white">Change password</legend>
-            <Field
-              label="Current password"
-              type="password"
-              autoComplete="current-password"
-              hint="Needed to save any change on this page."
-              value={currentPassword}
-              error={errors.currentPassword}
-              onChange={(e) => { setCurrentPassword(e.target.value); clearError('currentPassword'); }}
-            />
             <div>
               <Field
                 label="New password"
@@ -120,6 +111,18 @@ const Settings = () => {
               {newPassword && <PasswordRules password={newPassword} />}
             </div>
           </fieldset>
+
+          <div className="pt-4 border-t border-white/10">
+            <Field
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              hint="Enter it to save any change on this page."
+              value={currentPassword}
+              error={errors.currentPassword}
+              onChange={(e) => { setCurrentPassword(e.target.value); clearError('currentPassword'); }}
+            />
+          </div>
 
           <button
             type="submit"

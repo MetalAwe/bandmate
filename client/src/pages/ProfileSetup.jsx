@@ -265,7 +265,7 @@ const ProfileSetup = () => {
       <p id="location-status" role="status" className="mt-1.5 text-sm text-gray-400 min-h-5">
         {locationStatus || (location.lat
           ? 'Location saved. Others see roughly how far away you are, never your exact spot.'
-          : 'Lets others see roughly how far away you are, like "12 km away". Never your exact spot.')}
+          : 'Lets others see roughly how far away you are, like “12 km away”. Never your exact spot.')}
       </p>
     </div>
   );

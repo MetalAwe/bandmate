@@ -452,7 +452,7 @@ const Matching = () => {
           aria-keyshortcuts="ArrowLeft"
           className="w-16 h-16 rounded-full bg-dark-light border-2 border-gray-500 text-gray-300 text-3xl flex items-center justify-center hover:bg-gray-700 hover:text-white active:scale-95 transition-[color,background-color,transform] duration-150 shadow-lg aria-disabled:opacity-60"
         >
-          <span aria-hidden="true">✕</span>
+          <Icon name="pass" className="w-7 h-7" />
         </button>
         <button
           type="button"
@@ -462,7 +462,7 @@ const Matching = () => {
           aria-keyshortcuts="ArrowRight"
           className="w-16 h-16 rounded-full bg-dark-light border-2 border-primary text-primary text-3xl flex items-center justify-center hover:bg-primary hover:text-ink active:scale-95 transition-[color,background-color,transform] duration-150 shadow-lg aria-disabled:opacity-60"
         >
-          <span aria-hidden="true">♥</span>
+          <Icon name="like" className="w-8 h-8 [&>path]:fill-current" />
         </button>
       </div>
 

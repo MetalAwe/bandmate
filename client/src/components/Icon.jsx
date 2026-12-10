@@ -48,6 +48,11 @@ const paths = {
   send: (
     <path d="M5 12h12M12 6l6 6-6 6" />
   ),
+  // Swipe buttons: pass and like.
+  pass: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  like: (
+    <path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 7.5 2.9C19.5 15.4 12 20 12 20Z" />
+  ),
 };
 
 const Icon = ({ name, label, className = 'w-6 h-6' }) => (
