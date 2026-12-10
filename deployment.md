@@ -96,7 +96,7 @@ sudo chown -R $USER:$USER bandmate
 cd bandmate
 
 # Clone your repo (Use your actual URL)
-git clone https://github.com/lelpik/Bandmate-dev .
+git clone https://github.com/MetalAwe/bandmate .
 ```
 
 ### Backend Setup

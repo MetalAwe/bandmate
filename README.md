@@ -50,8 +50,8 @@ Built with a modern, robust stack designed for performance and scalability:
 1.  **Clone the repo**
 
     ```bash
-    git clone https://github.com/lelpik/bandmate-dev
-    cd bandmate-dev
+    git clone https://github.com/MetalAwe/bandmate
+    cd bandmate
     ```
 
 2.  **Install Dependencies**
