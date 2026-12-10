@@ -11,4 +11,4 @@ server/bandmate.db
 server/sqlitedriver/
 
 # Impeccable design-hook cache
-.impeccable/hook.cache.json
+**/.impeccable/hook.cache.json
