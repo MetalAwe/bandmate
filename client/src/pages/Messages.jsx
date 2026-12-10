@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, Link, useParams } from 'react-router-dom';
+import { Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import ProfileCard from '../components/ProfileCard';
@@ -15,6 +15,10 @@ const ChatWindow = () => {
   const { user } = useAuth();
   const messagesEndRef = React.useRef(null);
   const fileInputRef = React.useRef(null);
+  const textInputRef = React.useRef(null);
+  const location = useLocation();
+  const fromMatch = Boolean(location.state?.fromMatch);
+  const [loaded, setLoaded] = useState(false);
 
   const [showProfile, setShowProfile] = useState(false);
 
@@ -31,6 +35,7 @@ const ChatWindow = () => {
     };
     fetchUser();
     
+    setLoaded(false);
     fetchMessages();
     const interval = setInterval(fetchMessages, 3000);
     return () => clearInterval(interval);
@@ -42,6 +47,8 @@ const ChatWindow = () => {
       setMessages(res.data);
     } catch (error) {
       console.error('Error fetching messages', error);
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -128,6 +135,28 @@ const ChatWindow = () => {
       )}
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-black/20">
+        {loaded && messages.length === 0 && (
+          <div className="h-full flex flex-col items-center justify-center text-center px-6 py-10">
+            <h2 className="text-5xl text-white">Open with a riff</h2>
+            <p className="mt-3 max-w-xs text-gray-300">
+              {fromMatch ? "You just matched. " : ''}Send {otherUser ? (otherUser.nickname || otherUser.username) : 'them'} a short clip of what you play, or just say hi.
+            </p>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="mt-6 min-h-12 px-6 py-3 rounded-xl bg-primary text-ink font-bold hover:bg-primary-hover transition-colors"
+            >
+              Send an audio clip
+            </button>
+            <button
+              type="button"
+              onClick={() => textInputRef.current?.focus()}
+              className="mt-3 min-h-11 px-6 py-2 rounded-xl text-gray-300 font-semibold hover:text-white hover:bg-white/5 transition-colors"
+            >
+              Write a message instead
+            </button>
+          </div>
+        )}
         {messages.map(msg => {
           const isMe = msg.sender_id === user.id;
           return (
@@ -150,7 +179,7 @@ const ChatWindow = () => {
             </div>
           );
         })}
-        <div ref={messagesEndRef} />
+        {messages.length > 0 && <div ref={messagesEndRef} />}
       </div>
 
       <form onSubmit={handleSend} className="p-3 bg-dark-light border-t border-white/10 flex gap-2 items-center">
@@ -171,6 +200,7 @@ const ChatWindow = () => {
         </button>
         
         <input
+          ref={textInputRef}
           type="text"
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}

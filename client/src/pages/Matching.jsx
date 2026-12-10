@@ -1,9 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
 import ProfileCard from '../components/ProfileCard';
+import MatchScreen from '../components/MatchScreen';
+import { useAuth } from '../context/AuthContext';
 
 const Matching = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [match, setMatch] = useState(null);
   const [profiles, setProfiles] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -63,10 +69,7 @@ const Matching = () => {
       api.logEvent('swipe', { likee_id: currentProfile.id, action });
       
       if (res.data.isMatch) {
-        toast.success(`You matched with ${currentProfile.nickname || currentProfile.username}!`, {
-          duration: 4000,
-          icon: '🎉',
-        });
+        setMatch(currentProfile);
       }
 
       setCurrentIndex(prev => prev + 1);
@@ -75,6 +78,18 @@ const Matching = () => {
       toast.error('Failed to swipe');
     }
   };
+
+  const closeMatch = useCallback(() => setMatch(null), []);
+
+  const messageMatch = useCallback(() => {
+    const id = match?.id;
+    setMatch(null);
+    if (id) navigate(`/messages/${id}`, { state: { fromMatch: true } });
+  }, [match, navigate]);
+
+  const matchScreen = match && (
+    <MatchScreen me={user} them={match} onMessage={messageMatch} onClose={closeMatch} />
+  );
 
   const togglePreference = (type, value) => {
     setPreferences(prev => {
@@ -146,6 +161,7 @@ const Matching = () => {
   if (currentIndex >= profiles.length) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center p-6">
+        {matchScreen}
         <div className="text-6xl mb-4">🎵</div>
         <h2 className="text-4xl text-white mb-2">No more profiles!</h2>
         <p className="text-gray-400 mb-6">Check back later for more musicians.</p>
@@ -166,6 +182,7 @@ const Matching = () => {
 
   return (
     <div className="flex flex-col items-center justify-center h-full p-4">
+      {matchScreen}
       <div className="w-full max-w-sm mb-6">
         <ProfileCard user={currentProfile} isPreview={true} />
       </div>
