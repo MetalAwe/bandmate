@@ -50,8 +50,9 @@ function App() {
       <AuthProvider>
         <Toaster position="top-right" toastOptions={{
           style: {
-            background: '#333',
-            color: '#fff',
+            background: '#201c19',
+            color: '#f5f5f4',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
           },
         }} />
         <Router>

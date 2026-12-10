@@ -22,7 +22,7 @@ const Profile = () => {
         </Link>
       </div>
       
-      <p className="mt-6 text-gray-500 text-sm">
+      <p className="mt-6 text-gray-400 text-sm">
         This is how your profile appears to others.
       </p>
     </div>

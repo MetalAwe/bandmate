@@ -114,4 +114,16 @@
   p {
     text-wrap: pretty;
   }
+
+  /* Browser-drawn surfaces take the stage light too. */
+  :root {
+    accent-color: theme("colors.primary.DEFAULT");
+    caret-color: theme("colors.primary.DEFAULT");
+    scrollbar-color: theme("colors.gray.700") theme("colors.dark");
+  }
+
+  ::selection {
+    background-color: theme("colors.primary.DEFAULT");
+    color: theme("colors.ink");
+  }
 }

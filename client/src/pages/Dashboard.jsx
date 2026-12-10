@@ -62,7 +62,7 @@ const Dashboard = () => {
       {/* Sidebar Navigation */}
       <aside className="w-64 bg-dark-light border-r border-white/10 flex flex-col">
         <div className="p-6">
-          <h1 className="text-4xl text-center text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+          <h1 className="text-4xl text-center text-primary">
             Bandmate
           </h1>
         </div>
@@ -94,7 +94,7 @@ const Dashboard = () => {
             />
             <div className="min-w-0">
               <p className="text-sm font-bold text-white truncate">{user?.nickname || user?.username}</p>
-              <p className="text-xs text-gray-500 truncate">@{user?.username}</p>
+              <p className="text-xs text-gray-400 truncate">@{user?.username}</p>
             </div>
           </div>
 

@@ -24,12 +24,12 @@ const Login = () => {
   return (
     <div className="flex items-center justify-center min-h-screen bg-dark">
       <div className="w-full max-w-md p-8 space-y-6 bg-dark-light rounded-2xl shadow-xl border border-white/10">
-        <h2 className="text-6xl text-center text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+        <h2 className="text-6xl text-center text-primary">
           Bandmate
         </h2>
         <h3 className="text-xl text-center text-gray-400">Welcome Back</h3>
         
-        {error && <div className="p-3 text-sm text-red-500 bg-red-500/10 rounded-lg">{error}</div>}
+        {error && <div className="p-3 text-sm text-red-400 bg-red-500/10 rounded-lg">{error}</div>}
         
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -54,7 +54,7 @@ const Login = () => {
           </div>
           <button
             type="submit"
-            className="w-full py-3 font-bold text-white bg-gradient-to-r from-primary to-secondary rounded-lg hover:opacity-90 transition-opacity"
+            className="w-full py-3 font-bold bg-primary text-ink hover:bg-primary-hover rounded-lg transition-colors"
           >
             Login
           </button>

@@ -119,7 +119,7 @@ const ProfileSetup = () => {
   return (
     <div className="min-h-screen bg-dark p-8">
       <div className="max-w-2xl mx-auto bg-dark-light rounded-2xl p-8 shadow-xl border border-white/10">
-        <h2 className="text-4xl mb-6 text-transparent bg-clip-text bg-gradient-to-r from-primary to-secondary">
+        <h2 className="text-4xl mb-6 text-white">
           Edit Profile
         </h2>
 
@@ -214,7 +214,7 @@ const ProfileSetup = () => {
                   onClick={() => toggleSelection(selectedInstruments, setSelectedInstruments, inst)}
                   className={`px-3 py-1 rounded-full text-sm transition-colors ${
                     selectedInstruments.includes(inst)
-                      ? 'bg-primary text-white'
+                      ? 'bg-primary text-ink'
                       : 'bg-dark/50 text-gray-400 hover:bg-dark/80'
                   }`}
                 >
@@ -234,7 +234,7 @@ const ProfileSetup = () => {
                   onClick={() => toggleSelection(selectedGenres, setSelectedGenres, genre)}
                   className={`px-3 py-1 rounded-full text-sm transition-colors ${
                     selectedGenres.includes(genre)
-                      ? 'bg-secondary text-white'
+                      ? 'bg-secondary text-ink'
                       : 'bg-dark/50 text-gray-400 hover:bg-dark/80'
                   }`}
                 >
@@ -254,7 +254,7 @@ const ProfileSetup = () => {
                   onClick={() => toggleSelection(selectedInterests, setSelectedInterests, item)}
                   className={`px-3 py-1 rounded-full text-sm transition-colors ${
                     selectedInterests.includes(item)
-                      ? 'bg-accent text-white'
+                      ? 'bg-accent text-ink'
                       : 'bg-dark/50 text-gray-400 hover:bg-dark/80'
                   }`}
                 >
@@ -274,7 +274,7 @@ const ProfileSetup = () => {
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 font-bold text-white bg-gradient-to-r from-primary to-secondary rounded-lg hover:opacity-90 transition-opacity"
+              className="flex-1 py-3 font-bold bg-primary text-ink hover:bg-primary-hover rounded-lg transition-colors"
             >
               Save Profile
             </button>

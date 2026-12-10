@@ -101,7 +101,7 @@ const Matching = () => {
                   onClick={() => togglePreference('instruments', inst)}
                   className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
                     preferences.instruments.includes(inst)
-                      ? 'bg-primary text-white shadow-lg shadow-primary/25'
+                      ? 'bg-primary text-ink border border-primary'
                       : 'bg-dark border border-gray-700 text-gray-400 hover:border-gray-500'
                   }`}
                 >
@@ -120,7 +120,7 @@ const Matching = () => {
                   onClick={() => togglePreference('genres', genre)}
                   className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
                     preferences.genres.includes(genre)
-                      ? 'bg-secondary text-white shadow-lg shadow-secondary/25'
+                      ? 'bg-secondary text-ink border border-secondary'
                       : 'bg-dark border border-gray-700 text-gray-400 hover:border-gray-500'
                   }`}
                 >
@@ -132,7 +132,7 @@ const Matching = () => {
 
           <button
             onClick={() => setShowPreferences(false)}
-            className="w-full py-3 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-bold text-lg hover:opacity-90 transition-opacity shadow-lg"
+            className="w-full py-3 bg-primary text-ink hover:bg-primary-hover rounded-xl font-bold text-lg transition-colors shadow-lg"
           >
             Start Matching
           </button>
@@ -173,13 +173,13 @@ const Matching = () => {
       <div className="flex gap-6">
         <button
           onClick={() => handleSwipe('pass')}
-          className="w-16 h-16 rounded-full bg-dark-light border-2 border-red-500 text-red-500 text-3xl flex items-center justify-center hover:bg-red-500 hover:text-white transition-all shadow-lg hover:scale-110"
+          className="w-16 h-16 rounded-full bg-dark-light border-2 border-gray-500 text-gray-300 text-3xl flex items-center justify-center hover:bg-gray-700 hover:text-white transition-all shadow-lg hover:scale-110"
         >
           ✕
         </button>
         <button
           onClick={() => handleSwipe('like')}
-          className="w-16 h-16 rounded-full bg-dark-light border-2 border-green-500 text-green-500 text-3xl flex items-center justify-center hover:bg-green-500 hover:text-white transition-all shadow-lg hover:scale-110"
+          className="w-16 h-16 rounded-full bg-dark-light border-2 border-primary text-primary text-3xl flex items-center justify-center hover:bg-primary hover:text-ink transition-all shadow-lg hover:scale-110"
         >
           ♥
         </button>

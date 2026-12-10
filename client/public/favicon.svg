@@ -2,7 +2,7 @@
   <!-- Guitar pick with three level-meter bars: Bandmate's tab icon.
        Bars are kept wide so they survive at 16px. -->
   <path fill="#f5a524" d="M32 61C21 52 5 33 5 19 5 8 17 3 32 3s27 5 27 16c0 14-16 33-27 42Z"/>
-  <g fill="#0f172a">
+  <g fill="#14110f">
     <rect x="16" y="22" width="9" height="18" rx="2"/>
     <rect x="27.5" y="11" width="9" height="29" rx="2"/>
     <rect x="39" y="17" width="9" height="23" rx="2"/>

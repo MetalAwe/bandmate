@@ -133,7 +133,7 @@ const ChatWindow = () => {
           return (
             <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[70%] rounded-2xl px-4 py-2 ${
-                isMe ? 'bg-primary text-white rounded-br-none' : 'bg-dark-light text-gray-200 rounded-bl-none'
+                isMe ? 'bg-primary text-ink rounded-br-none' : 'bg-dark-light text-gray-200 rounded-bl-none'
               }`}>
                 {msg.type === 'audio' ? (
                      <div className="flex items-center gap-2">
@@ -179,7 +179,7 @@ const ChatWindow = () => {
         />
         <button
           type="submit"
-          className="p-2 bg-primary text-white rounded-full hover:bg-primary/80 transition-colors w-10 h-10 flex items-center justify-center shadow-lg"
+          className="p-2 bg-primary text-ink rounded-full hover:bg-primary-hover transition-colors w-10 h-10 flex items-center justify-center shadow-lg"
         >
           ➤
         </button>
@@ -233,7 +233,7 @@ const MessagesLayout = () => {
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-baseline">
                   <h3 className="font-semibold truncate text-white text-sm">{conv.nickname || conv.username}</h3>
-                  <span className="text-xs tabular-nums text-gray-500">
+                  <span className="text-xs tabular-nums text-gray-400">
                     {conv.last_message_time ? new Date(conv.last_message_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                   </span>
                 </div>
@@ -242,7 +242,7 @@ const MessagesLayout = () => {
             </Link>
           ))}
           {conversations.length === 0 && (
-            <div className="p-8 text-center text-gray-500">
+            <div className="p-8 text-center text-gray-400">
               <p>No matches yet.</p>
               <Link to="/" className="text-primary hover:underline mt-2 block">Go swipe!</Link>
             </div>
@@ -255,7 +255,7 @@ const MessagesLayout = () => {
         {userId ? (
           <ChatWindow key={userId} />
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-gray-500">
+          <div className="flex-1 flex flex-col items-center justify-center text-gray-400">
             <div className="text-6xl mb-4">💬</div>
             <p className="text-xl">Select a conversation to start chatting</p>
           </div>

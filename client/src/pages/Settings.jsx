@@ -110,7 +110,7 @@ const Settings = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-4 bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-bold text-lg hover:opacity-90 transition-opacity shadow-lg disabled:opacity-50"
+            className="w-full py-4 bg-primary text-ink hover:bg-primary-hover rounded-xl font-bold text-lg transition-colors shadow-lg disabled:opacity-50"
           >
             {loading ? 'Saving...' : 'Save Changes'}
           </button>

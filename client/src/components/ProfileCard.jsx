@@ -12,9 +12,7 @@ const ProfileCard = ({ user, isPreview = false }) => {
           alt={user.username}
           className="w-full h-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-dark via-transparent to-transparent" />
-        
-        <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/50 to-transparent">
+        <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-dark via-dark/70 to-transparent">
           <h2 className="text-5xl text-white mb-1 break-words">
             {user.nickname || user.username}, <span className="text-2xl font-normal opacity-80">{user.age}</span>
           </h2>
@@ -34,7 +32,7 @@ const ProfileCard = ({ user, isPreview = false }) => {
 
         {/* Instruments */}
         <div>
-          <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Instruments</h3>
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Instruments</h3>
           <div className="flex flex-wrap gap-2">
             {user.instruments?.map(inst => (
               <span key={inst} className="px-3 py-1 bg-primary/20 text-primary rounded-full text-xs font-medium border border-primary/20">
@@ -46,7 +44,7 @@ const ProfileCard = ({ user, isPreview = false }) => {
 
         {/* Genres */}
         <div>
-          <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Genres</h3>
+          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Genres</h3>
           <div className="flex flex-wrap gap-2">
             {user.genres?.map(genre => (
               <span key={genre} className="px-3 py-1 bg-secondary/20 text-secondary rounded-full text-xs font-medium border border-secondary/20">
@@ -59,7 +57,7 @@ const ProfileCard = ({ user, isPreview = false }) => {
         {/* Interests */}
         {user.interests && user.interests.length > 0 && (
           <div>
-            <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Interests</h3>
+            <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Interests</h3>
             <div className="flex flex-wrap gap-2">
               {user.interests.map(item => (
                 <span key={item} className="px-3 py-1 bg-accent/20 text-accent rounded-full text-xs font-medium border border-accent/20">
