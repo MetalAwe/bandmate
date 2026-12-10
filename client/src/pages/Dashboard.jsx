@@ -1,13 +1,12 @@
-import React, { useEffect } from 'react';
-import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Matching from './Matching';
 import Messages from './Messages';
 import Matches from './Matches';
-import { UnreadContext, useUnreadState } from '../lib/unread';
+import { LiveContext, useLiveState } from '../lib/live';
 import Profile from './Profile';
 import Settings from './Settings';
-import api from '../api';
 import Avatar from '../components/Avatar';
 import toast from 'react-hot-toast';
 import Icon from '../components/Icon';
@@ -23,44 +22,33 @@ const Badge = ({ count, className = '' }) =>
 const Dashboard = () => {
   const { user, logout } = useAuth();
   const location = useLocation();
-  const unread = useUnreadState();
+  const navigate = useNavigate();
 
-  // Global Notification Polling
-  useEffect(() => {
-    let lastData = [];
-    const fetchConversations = async () => {
-      try {
-        const res = await api.get('/messages/conversations');
-        const newData = res.data;
-        
-        if (lastData.length > 0) {
-          newData.forEach(conv => {
-            const oldConv = lastData.find(c => c.id === conv.id);
-            // Check if there is a new message AND we are not currently viewing this conversation
-            // We check location.pathname to see if we are in this specific chat
-            const isViewingChat = location.pathname === `/messages/${conv.id}`;
-            
-            if (oldConv && conv.last_message !== oldConv.last_message && !isViewingChat) {
-              toast.success(`New message from ${conv.nickname || conv.username}: ${conv.last_message}`, {
-                icon: '💬',
-                duration: 4000,
-                onClick: () => window.location.href = `/messages/${conv.id}` // Simple redirect
-              });
-            }
-          });
-        }
-        
-        lastData = newData;
-      } catch (error) {
-        console.error('Error fetching conversations', error);
-      }
-    };
+  // Toast when someone writes, unless their chat is already on screen.
+  const pathRef = useRef(location.pathname);
+  useEffect(() => { pathRef.current = location.pathname; }, [location.pathname]);
+  const onNewMessages = useCallback((ids, conversations) => {
+    ids.forEach((id) => {
+      if (pathRef.current === `/messages/${id}`) return;
+      const conv = conversations.find((c) => Number(c.id) === id);
+      if (!conv) return;
+      const name = conv.nickname || conv.username;
+      toast((t) => (
+        <button
+          type="button"
+          className="text-left"
+          onClick={() => { toast.dismiss(t.id); navigate(`/messages/${id}`); }}
+        >
+          <span className="block font-semibold">New message from {name}</span>
+          {conv.last_message && <span className="block text-sm text-gray-300 line-clamp-2">{conv.last_message}</span>}
+        </button>
+      ), { id: `message-${id}`, duration: 5000 });
+    });
+  }, [navigate]);
 
-    // Initial fetch
-    fetchConversations();
-    const interval = setInterval(fetchConversations, 3000);
-    return () => clearInterval(interval);
-  }, [location.pathname]); // Re-run check when path changes to update "isViewingChat" logic
+  // The app's one refresh loop; every page reads from it.
+  const live = useLiveState({ onNewMessages });
+  const { unread } = live;
 
   const navItems = [
     { path: '/', label: 'Discover', icon: 'discover' },
@@ -79,7 +67,7 @@ const Dashboard = () => {
   const isMessages = location.pathname.startsWith('/messages');
 
   return (
-    <UnreadContext.Provider value={unread}>
+    <LiveContext.Provider value={live}>
     <div className="flex h-dvh bg-dark">
       {/* Sidebar navigation: tablets and up */}
       <aside className="hidden md:flex w-60 lg:w-64 shrink-0 bg-dark-light border-r border-white/10 flex-col">
@@ -197,7 +185,7 @@ const Dashboard = () => {
         )}
       </div>
     </div>
-    </UnreadContext.Provider>
+    </LiveContext.Provider>
   );
 };
 

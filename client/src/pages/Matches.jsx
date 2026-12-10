@@ -1,34 +1,16 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import api from '../api';
 import Avatar from '../components/Avatar';
 import Icon from '../components/Icon';
 import { ListSkeleton } from '../components/Skeleton';
 import { toList } from '../lib/taxonomy';
-import { useUnread } from '../lib/unread';
+import { useLive } from '../lib/live';
 
 // Everyone you've matched with. New matches come first and are marked.
 const Matches = () => {
-  const [people, setPeople] = useState([]);
-  const [status, setStatus] = useState('loading'); // loading | ready | error
-  const { matches: newMatches, messages: unreadFrom, markRead } = useUnread();
-
-  const fetchMatches = useCallback(async () => {
-    try {
-      const res = await api.get('/messages/conversations');
-      setPeople(res.data);
-      setStatus('ready');
-    } catch (error) {
-      console.error('Error fetching matches', error);
-      setStatus((prev) => (prev === 'ready' ? prev : 'error'));
-    }
-  }, []);
-
-  useEffect(() => {
-    const first = setTimeout(fetchMatches, 0);
-    const interval = setInterval(fetchMatches, 5000);
-    return () => { clearTimeout(first); clearInterval(interval); };
-  }, [fetchMatches]);
+  // From the app's shared refresh: no timer of its own.
+  const { conversations: people, conversationsStatus: status, unread, markRead, refresh } = useLive();
+  const { matches: newMatches, messages: unreadFrom } = unread;
 
   const isNew = (person) => newMatches.includes(Number(person.id));
   const sorted = [...people].sort((a, b) => Number(isNew(b)) - Number(isNew(a)));
@@ -53,7 +35,7 @@ const Matches = () => {
           <p>Your matches didn't load.</p>
           <button
             type="button"
-            onClick={() => { setStatus('loading'); fetchMatches(); }}
+            onClick={refresh}
             className="mt-2 min-h-11 px-4 rounded-lg bg-white/10 hover:bg-white/15 text-white font-semibold transition-colors"
           >
             Try again

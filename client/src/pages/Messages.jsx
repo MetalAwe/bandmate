@@ -7,7 +7,7 @@ import Icon from '../components/Icon';
 import ProfileCard from '../components/ProfileCard';
 import Dialog from '../components/Dialog';
 import { ChatSkeleton, ListSkeleton } from '../components/Skeleton';
-import { useUnread } from '../lib/unread';
+import { useLive } from '../lib/live';
 import { describeDistance } from '../lib/distance';
 import toast from 'react-hot-toast';
 
@@ -28,12 +28,14 @@ const ChatWindow = () => {
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState([]); // sends not yet confirmed: { tempId, content, status }
   const [newMessage, setNewMessage] = useState('');
-  const [otherUser, setOtherUser] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [uploading, setUploading] = useState(false);
   const [unseen, setUnseen] = useState(0);
-  const { messages: unreadFrom, markRead } = useUnread();
-  const hasUnread = unreadFrom.includes(Number(userId));
+  const { conversations, unread, markRead } = useLive();
+  const hasUnread = unread.messages.includes(Number(userId));
+  // Who this is, and when they last wrote, both from the app's shared refresh.
+  const otherUser = conversations.find((c) => Number(c.id) === Number(userId)) || null;
+  const lastActivity = otherUser?.last_message_time || null;
 
   // Reading the chat clears its badge, including messages that arrive while it's open.
   useEffect(() => {
@@ -61,20 +63,12 @@ const ChatWindow = () => {
     }
   }, [userId]);
 
+  // No timer of its own: load on open, then again only when the shared
+  // refresh says this conversation changed.
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const res = await api.get('/messages/conversations');
-        const found = res.data.find((c) => c.id === parseInt(userId));
-        if (found) setOtherUser(found);
-      } catch (error) {
-        console.error('Error fetching user details', error);
-      }
-    };
-    const first = setTimeout(() => { fetchUser(); fetchMessages(); }, 0);
-    const interval = setInterval(fetchMessages, 3000);
-    return () => { clearTimeout(first); clearInterval(interval); };
-  }, [userId, fetchMessages]);
+    const run = setTimeout(fetchMessages, 0);
+    return () => clearTimeout(run);
+  }, [fetchMessages, lastActivity]);
 
   const scrollToBottom = (smooth) => {
     const el = scrollRef.current;
@@ -364,27 +358,9 @@ const ChatWindow = () => {
 
 const MessagesLayout = () => {
   const { userId } = useParams();
-  const [conversations, setConversations] = useState([]);
-  const [listStatus, setListStatus] = useState('loading'); // loading | ready | error
-  const { messages: unreadFrom } = useUnread();
-
-  // Poll for conversations
-  useEffect(() => {
-    const fetchConversations = async () => {
-      try {
-        const res = await api.get('/messages/conversations');
-        setConversations(res.data);
-        setListStatus('ready');
-      } catch (error) {
-        console.error('Error fetching conversations', error);
-        setListStatus((prev) => (prev === 'ready' ? prev : 'error'));
-      }
-    };
-
-    const first = setTimeout(fetchConversations, 0);
-    const interval = setInterval(fetchConversations, 3000);
-    return () => { clearTimeout(first); clearInterval(interval); };
-  }, [userId]);
+  // From the app's shared refresh: no timer of its own.
+  const { conversations, conversationsStatus: listStatus, unread } = useLive();
+  const unreadFrom = unread.messages;
 
   return (
     <div className="flex h-full bg-dark overflow-hidden lg:rounded-2xl lg:border lg:border-white/10">
