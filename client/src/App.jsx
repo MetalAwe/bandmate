@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import ProfileSetup from './pages/ProfileSetup';
+import { AppSkeleton } from './components/Skeleton';
 
 
 // Phones get toasts at the bottom, above the tab bar and within thumb reach;
@@ -40,7 +41,7 @@ const ResponsiveToaster = () => {
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div>Loading...</div>;
+  if (loading) return <AppSkeleton />;
   return user ? children : <Navigate to="/login" />;
 };
 

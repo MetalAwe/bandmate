@@ -9,16 +9,18 @@ const Profile = () => {
   if (!user) return null;
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-full p-6">
+    <div className="flex flex-col items-center justify-center min-h-full md:p-6">
       <div className="relative w-full max-w-sm">
         <ProfileCard user={user} isPreview={true} />
         
-        <Link 
-          to="/setup" 
-          className="absolute top-4 right-4 bg-black/50 backdrop-blur-md p-3 rounded-full text-white hover:bg-black/70 transition-colors border border-white/20 shadow-lg"
-          title="Edit Profile"
+        <Link
+          to="/setup"
+          className="absolute top-4 right-4 min-h-11 inline-flex items-center gap-2 pl-3 pr-4 rounded-full bg-dark/80 text-white font-semibold text-sm border border-white/20 shadow-lg hover:bg-dark transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          ✏️
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />
+          </svg>
+          Edit profile
         </Link>
       </div>
       

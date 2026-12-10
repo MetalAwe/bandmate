@@ -1,4 +1,6 @@
 import React, { useEffect, useRef } from 'react';
+import Avatar from './Avatar';
+import { toList } from '../lib/taxonomy';
 
 /*
  * The match moment, staged like a gig bill: both musicians pasted up side by
@@ -6,9 +8,6 @@ import React, { useEffect, useRef } from 'react';
  * share. Primary action goes straight to the chat, which offers an audio intro.
  */
 
-const photoFor = (person) =>
-  person.profile_picture ||
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(person.nickname || person.username)}&background=201c19&color=f5a524&size=256`;
 
 const nameOf = (person) => person.nickname || person.username;
 
@@ -20,14 +19,14 @@ const Billing = ({ person, tilt, side }) => (
       className="w-full aspect-[4/5] overflow-hidden rounded-lg border-4 border-accent bg-dark-light shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)]"
       style={{ transform: `rotate(${tilt}deg)` }}
     >
-      <img src={photoFor(person)} alt="" className="w-full h-full object-cover" />
+      <Avatar src={person.profile_picture} name={nameOf(person)} className="w-full h-full" textClass="text-6xl" />
     </div>
     <figcaption className="mt-4 text-center min-w-0 w-full">
       <span className="block font-display uppercase text-4xl leading-none text-white truncate">
         {nameOf(person)}
       </span>
       <span className="block mt-1 text-sm font-semibold text-primary truncate">
-        {(person.instruments || []).join(' · ') || 'Musician'}
+        {toList(person.instruments).join(' · ') || 'Musician'}
       </span>
     </figcaption>
   </figure>
@@ -37,8 +36,8 @@ const MatchScreen = ({ me, them, onMessage, onClose }) => {
   const messageButtonRef = useRef(null);
   const dialogRef = useRef(null);
 
-  const genres = shared(me?.genres, them.genres);
-  const interests = shared(me?.interests, them.interests);
+  const genres = shared(toList(me?.genres), toList(them.genres));
+  const interests = shared(toList(me?.interests), toList(them.interests));
   const theirName = nameOf(them);
 
   useEffect(() => {

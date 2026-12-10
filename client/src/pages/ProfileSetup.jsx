@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
-
-const INSTRUMENTS = ['Guitar', 'Piano', 'Drums', 'Bass', 'Vocals', 'Violin', 'Saxophone'];
-const GENRES = ['Rock', 'Jazz', 'Pop', 'Metal', 'Classical', 'Blues', 'Electronic'];
-const INTERESTS = ['Songwriting', 'Jamming', 'Recording', 'Touring', 'Covers', 'Originals', 'Teaching'];
+import Avatar from '../components/Avatar';
+import ChipGroup from '../components/ChipGroup';
+import Field from '../components/Field';
+import { INSTRUMENTS, GENRES, INTERESTS, MAX_PICKS, AGE_MIN, AGE_MAX, toList } from '../lib/taxonomy';
 
 const ProfileSetup = () => {
   const [bio, setBio] = useState('');
@@ -31,46 +31,43 @@ const ProfileSetup = () => {
       setUsername(user.username || '');
       setNickname(user.nickname || '');
       
-      const parseList = (list) => {
-        if (Array.isArray(list)) return list;
-        if (typeof list === 'string') {
-          try { return JSON.parse(list); } catch (e) { return []; }
-        }
-        return [];
-      };
-
-      setSelectedInstruments(parseList(user.instruments));
-      setSelectedGenres(parseList(user.genres));
-      setSelectedInterests(parseList(user.interests));
+      setSelectedInstruments(toList(user.instruments));
+      setSelectedGenres(toList(user.genres));
+      setSelectedInterests(toList(user.interests));
       setLocation({ lat: user.location_lat, lon: user.location_lon });
       setPreviewImage(user.profile_picture);
     }
   }, [user]);
 
-  const toggleSelection = (list, setList, item) => {
-    if (list.includes(item)) {
-      setList(list.filter(i => i !== item));
-    } else {
-      if (list.length < 5) {
-        setList([...list, item]);
-      }
-    }
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [locationStatus, setLocationStatus] = useState('');
+
+  const toggleIn = (setList, field) => (item) => {
+    setList((list) => (list.includes(item) ? list.filter((i) => i !== item) : [...list, item]));
+    if (field) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
   const getLocation = () => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocation({
-            lat: position.coords.latitude,
-            lon: position.coords.longitude
-          });
-        },
-        (error) => {
-          console.error("Error getting location", error);
-        }
-      );
+    if (!navigator.geolocation) {
+      setLocationStatus('This browser can\'t share your location.');
+      return;
     }
+    setLocationStatus('Finding you…');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({ lat: position.coords.latitude, lon: position.coords.longitude });
+        setLocationStatus('Location updated.');
+      },
+      (error) => {
+        setLocationStatus(
+          error.code === error.PERMISSION_DENIED
+            ? 'Location is blocked for this site. Allow it in your browser settings to use it.'
+            : 'Couldn\'t get your location. Try again.'
+        );
+      },
+      { timeout: 10000 }
+    );
   };
 
   const handleImageChange = (e) => {
@@ -81,24 +78,41 @@ const ProfileSetup = () => {
     }
   };
 
+  const validate = () => {
+    const found = {};
+    if (!username.trim()) found.username = 'Your profile needs a username.';
+    const ageNumber = Number(age);
+    if (age === '' || age === null) found.age = 'Add your age.';
+    else if (!Number.isInteger(ageNumber) || ageNumber < AGE_MIN || ageNumber > AGE_MAX) {
+      found.age = `Age must be a whole number from ${AGE_MIN} to ${AGE_MAX}.`;
+    }
+    if (selectedGenres.length === 0) found.genres = 'Pick at least one genre so people can find you.';
+    return found;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    try {
-    if (!age) {
-        toast.error('Age is required');
-        return;
-      }
-      
-      if (selectedGenres.length === 0) {
-        toast.error('Please select at least one genre');
-        return;
-      }
+    if (saving) return;
+    const found = validate();
+    setErrors(found);
+    if (Object.keys(found).length) {
+      const form = e.currentTarget;
+      requestAnimationFrame(() => {
+        const target = form.querySelector('[aria-invalid="true"]');
+        if (!target) return;
+        target.scrollIntoView({ block: 'center' });
+        (target.matches('fieldset') ? target.querySelector('button') : target)?.focus({ preventScroll: true });
+      });
+      return;
+    }
 
+    setSaving(true);
+    try {
       const formData = new FormData();
-      formData.append('bio', bio);
-      formData.append('age', age);
-      formData.append('username', username);
-      formData.append('nickname', nickname);
+      formData.append('bio', bio.trim());
+      formData.append('age', String(Number(age)));
+      formData.append('username', username.trim());
+      formData.append('nickname', nickname.trim());
       formData.append('instruments', JSON.stringify(selectedInstruments));
       formData.append('genres', JSON.stringify(selectedGenres));
       formData.append('interests', JSON.stringify(selectedInterests));
@@ -108,175 +122,156 @@ const ProfileSetup = () => {
 
       await api.put('/users/me', formData);
       await refreshUser();
-      toast.success('Profile updated successfully!');
+      toast.success('Profile saved');
       navigate('/profile');
     } catch (error) {
       console.error('Failed to update profile', error);
-      toast.error('Failed to update profile. Please try again.');
+      toast.error(error.response?.data?.error || 'Your profile wasn\'t saved. Check your connection and try again.');
+      setSaving(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-dark p-8">
-      <div className="max-w-2xl mx-auto bg-dark-light rounded-2xl p-8 shadow-xl border border-white/10">
-        <h2 className="text-4xl mb-6 text-white">
-          Edit Profile
-        </h2>
+    <div className="min-h-dvh bg-dark p-4 sm:p-8">
+      <div className="max-w-2xl mx-auto bg-dark-light rounded-2xl p-5 sm:p-8 shadow-xl border border-white/10">
+        <h1 className="text-4xl mb-6 text-white">Edit profile</h1>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Profile Image Upload */}
-          <div className="flex flex-col items-center mb-6">
-            <div 
-              className="w-32 h-32 rounded-full overflow-hidden border-4 border-primary/20 cursor-pointer relative group"
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+          {/* Photo: a real button, with the camera badge always visible */}
+          <div className="flex flex-col items-center mb-2">
+            <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
+              aria-label={previewImage ? 'Change profile photo' : 'Add a profile photo'}
+              className="relative w-32 h-32 rounded-full border-4 border-primary/30 hover:border-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-dark-light"
             >
-              <img 
-                src={previewImage || `https://ui-avatars.com/api/?name=${user?.username}&background=random`} 
-                alt="Profile" 
-                className="w-full h-full object-cover"
+              <Avatar
+                src={previewImage}
+                name={nickname || username || user?.username}
+                className="w-full h-full rounded-full"
+                textClass="text-5xl"
               />
-              <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <span className="text-white text-2xl">📷</span>
-              </div>
-            </div>
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              onChange={handleImageChange} 
-              accept="image/*" 
-              className="hidden" 
+              <span aria-hidden="true" className="absolute -bottom-1 -right-1 w-11 h-11 rounded-full bg-primary text-ink flex items-center justify-center border-4 border-dark-light">
+                <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5Z" />
+                  <circle cx="12" cy="12.5" r="3.5" />
+                </svg>
+              </span>
+            </button>
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleImageChange}
+              accept="image/*"
+              className="hidden"
+              tabIndex={-1}
             />
-            <p className="text-gray-400 text-sm mt-2">Tap to change photo</p>
+            <p className="text-gray-400 text-sm mt-3">{previewImage ? 'Tap the photo to change it' : 'Add a photo so people know who they\'re playing with'}</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">Username</label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-4 py-2 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary outline-none text-white"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">Nickname (Optional)</label>
-              <input
-                type="text"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                className="w-full px-4 py-2 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary outline-none text-white"
-                placeholder="Display Name"
-              />
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Field
+              label="Username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={30}
+              value={username}
+              error={errors.username}
+              onChange={(e) => { setUsername(e.target.value); setErrors((p) => ({ ...p, username: undefined })); }}
+            />
+            <Field
+              label="Display name (optional)"
+              autoComplete="nickname"
+              maxLength={40}
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              placeholder="What people call you"
+            />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">Age</label>
-              <input
-                type="number"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                className="w-full px-4 py-2 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary outline-none text-white"
-                placeholder="25"
-              />
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+            <Field
+              label="Age"
+              type="number"
+              inputMode="numeric"
+              min={AGE_MIN}
+              max={AGE_MAX}
+              step={1}
+              required
+              value={age}
+              error={errors.age}
+              hint={`${AGE_MIN} to ${AGE_MAX}`}
+              onChange={(e) => { setAge(e.target.value); setErrors((p) => ({ ...p, age: undefined })); }}
+            />
             <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2">Location</label>
+              <span className="block text-sm font-medium text-gray-300 mb-1.5">Location</span>
               <button
                 type="button"
                 onClick={getLocation}
-                className="w-full px-4 py-2 bg-dark/50 border border-gray-700 rounded-lg hover:bg-dark/80 text-white flex items-center justify-center gap-2"
+                aria-describedby="location-status"
+                className="w-full min-h-11 px-4 py-2.5 bg-dark/60 border border-gray-500 rounded-lg hover:bg-white/5 text-white transition-colors"
               >
-                📍 {location.lat ? 'Update Location' : 'Get Location'}
+                {location.lat ? 'Update my location' : 'Use my location'}
               </button>
+              <p id="location-status" role="status" className="mt-1.5 text-sm text-gray-400 min-h-5">
+                {locationStatus || (location.lat ? 'Location saved.' : 'Used to show musicians near you.')}
+              </p>
             </div>
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2">Bio</label>
-            <textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              className="w-full px-4 py-2 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary outline-none text-white h-32"
-              placeholder="Tell us about your musical journey..."
-            />
-          </div>
+          <Field
+            as="textarea"
+            label="Bio"
+            rows={5}
+            maxLength={500}
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+            placeholder="What do you play, what are you after, where do you rehearse?"
+            hint={`${bio.length} of 500 characters`}
+            inputClassName="resize-y"
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2">Instruments (Max 5)</label>
-            <div className="flex flex-wrap gap-2">
-              {INSTRUMENTS.map(inst => (
-                <button
-                  key={inst}
-                  type="button"
-                  onClick={() => toggleSelection(selectedInstruments, setSelectedInstruments, inst)}
-                  className={`inline-flex items-center min-h-11 px-4 py-1.5 rounded-full text-sm transition-colors ${
-                    selectedInstruments.includes(inst)
-                      ? 'bg-primary text-ink'
-                      : 'bg-dark/50 text-gray-400 hover:bg-dark/80'
-                  }`}
-                >
-                  {inst}
-                </button>
-              ))}
-            </div>
-          </div>
+          <ChipGroup
+            legend="Instruments"
+            options={INSTRUMENTS}
+            selected={selectedInstruments}
+            onToggle={toggleIn(setSelectedInstruments)}
+            max={MAX_PICKS}
+          />
+          <ChipGroup
+            legend="Genres"
+            options={GENRES}
+            selected={selectedGenres}
+            onToggle={toggleIn(setSelectedGenres, 'genres')}
+            tone="secondary"
+            max={MAX_PICKS}
+            error={errors.genres}
+          />
+          <ChipGroup
+            legend="Interests"
+            options={INTERESTS}
+            selected={selectedInterests}
+            onToggle={toggleIn(setSelectedInterests)}
+            tone="accent"
+            max={MAX_PICKS}
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2">Genres (Max 5)</label>
-            <div className="flex flex-wrap gap-2">
-              {GENRES.map(genre => (
-                <button
-                  key={genre}
-                  type="button"
-                  onClick={() => toggleSelection(selectedGenres, setSelectedGenres, genre)}
-                  className={`inline-flex items-center min-h-11 px-4 py-1.5 rounded-full text-sm transition-colors ${
-                    selectedGenres.includes(genre)
-                      ? 'bg-secondary text-ink'
-                      : 'bg-dark/50 text-gray-400 hover:bg-dark/80'
-                  }`}
-                >
-                  {genre}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-400 mb-2">Interests (Max 5)</label>
-            <div className="flex flex-wrap gap-2">
-              {INTERESTS.map(item => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => toggleSelection(selectedInterests, setSelectedInterests, item)}
-                  className={`inline-flex items-center min-h-11 px-4 py-1.5 rounded-full text-sm transition-colors ${
-                    selectedInterests.includes(item)
-                      ? 'bg-accent text-ink'
-                      : 'bg-dark/50 text-gray-400 hover:bg-dark/80'
-                  }`}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex gap-4">
+          <div className="flex flex-col-reverse sm:flex-row gap-3 pt-2">
             <button
               type="button"
               onClick={() => navigate('/profile')}
-              className="flex-1 py-3 font-bold text-white bg-dark border border-gray-600 rounded-lg hover:bg-white/5 transition-colors"
+              className="flex-1 min-h-12 py-3 font-bold text-white bg-dark border border-gray-500 rounded-lg hover:bg-white/5 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 font-bold bg-primary text-ink hover:bg-primary-hover rounded-lg transition-colors"
+              disabled={saving}
+              aria-busy={saving || undefined}
+              className="flex-1 min-h-12 py-3 font-bold bg-primary text-ink hover:bg-primary-hover rounded-lg transition-colors disabled:opacity-70 disabled:cursor-wait"
             >
-              Save Profile
+              {saving ? 'Saving…' : 'Save profile'}
             </button>
           </div>
         </form>

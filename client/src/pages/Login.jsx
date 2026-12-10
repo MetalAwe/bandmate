@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Field from '../components/Field';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -9,57 +10,68 @@ const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
+  const [submitting, setSubmitting] = useState(false);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setError('');
+    setSubmitting(true);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
       navigate('/');
     } catch (err) {
-      console.error("Login Error Details:", err);
-      const msg = err.response?.data?.error || err.message || 'Login failed';
-      setError(msg);
+      const status = err.response?.status;
+      setError(
+        err.response?.data?.error ||
+          (status ? "That email and password don't match an account." : "Can't reach Bandmate right now. Check your connection and try again.")
+      );
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-dark">
-      <div className="w-full max-w-md p-8 space-y-6 bg-dark-light rounded-2xl shadow-xl border border-white/10">
-        <h2 className="text-6xl text-center text-primary">
+    <div className="flex items-center justify-center min-h-dvh bg-dark p-4">
+      <div className="w-full max-w-md p-6 sm:p-8 space-y-6 bg-dark-light rounded-2xl shadow-xl border border-white/10">
+        <h1 className="text-6xl text-center text-primary">
           Bandmate
-        </h2>
-        <h3 className="text-xl text-center text-gray-400">Welcome Back</h3>
-        
-        {error && <div className="p-3 text-sm text-red-400 bg-red-500/10 rounded-lg">{error}</div>}
-        
+        </h1>
+        <h2 className="text-xl text-center text-gray-300 font-sans normal-case tracking-normal">Welcome back</h2>
+
+        {error && (
+          <div role="alert" className="p-3 text-sm text-red-200 bg-red-500/10 border border-red-400/40 rounded-lg">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-400">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 mt-1 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-white"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-400">Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 mt-1 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-white"
-              required
-            />
-          </div>
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <Field
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
           <button
             type="submit"
-            className="w-full py-3 font-bold bg-primary text-ink hover:bg-primary-hover rounded-lg transition-colors"
+            disabled={submitting}
+            aria-busy={submitting || undefined}
+            className="w-full min-h-12 py-3 font-bold bg-primary text-ink hover:bg-primary-hover rounded-lg transition-colors disabled:opacity-70 disabled:cursor-wait"
           >
-            Login
+            {submitting ? 'Logging in…' : 'Log in'}
           </button>
         </form>
-        
+
         <p className="text-center text-gray-400">
           Don't have an account?{' '}
           <Link to="/register" className="inline-block py-3 -my-3 px-1 text-primary hover:underline">

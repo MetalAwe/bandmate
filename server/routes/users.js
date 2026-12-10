@@ -47,6 +47,10 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // Update profile
+// Bandmate is for adults only.
+const AGE_MIN = 18;
+const AGE_MAX = 99;
+
 router.put('/me', authenticateToken, upload.single('profile_picture'), async (req, res) => {
   console.log('Received profile update request');
   
@@ -64,6 +68,16 @@ router.put('/me', authenticateToken, upload.single('profile_picture'), async (re
     // Validation (basic)
     if (parsedInstruments && parsedInstruments.length > 5) return res.status(400).json({ error: 'Max 5 instruments' });
     if (parsedGenres && parsedGenres.length > 5) return res.status(400).json({ error: 'Max 5 genres' });
+
+    // Age is optional on an update (COALESCE keeps the stored value), but when
+    // it is sent it must be a whole number in the allowed range. The client
+    // applies the same limits (client/src/lib/taxonomy.js).
+    if (age !== undefined && age !== null && age !== '') {
+      const ageNumber = Number(age);
+      if (!Number.isInteger(ageNumber) || ageNumber < AGE_MIN || ageNumber > AGE_MAX) {
+        return res.status(400).json({ error: `Age must be a whole number from ${AGE_MIN} to ${AGE_MAX}.` });
+      }
+    }
 
     let profilePictureUrl = req.body.profile_picture; // If sending URL directly (legacy)
     if (file) {
@@ -188,14 +202,16 @@ router.put('/account', authenticateToken, async (req, res) => {
 // Discovery: Get potential matches
 router.get('/discover', authenticateToken, async (req, res) => {
   try {
-    // Get users who are NOT the current user and have NOT been swiped on by the current user
+    // Users other than me, not swiped on yet, and with an age of at least
+    // AGE_MIN on their profile: no age, or under the minimum, stays hidden.
     const users = await pool.query(`
       SELECT id, username, nickname, bio, location_lat, location_lon, instruments, genres, interests, age, social_links, profile_picture 
       FROM users 
       WHERE id != ? 
       AND id NOT IN (SELECT likee_id FROM swipes WHERE liker_id = ?)
+      AND age IS NOT NULL AND age >= ?
       LIMIT 100
-    `, [req.user.id, req.user.id]);
+    `, [req.user.id, req.user.id, AGE_MIN]);
     
     // Helper to ensure parsed JSON
     const parseIfNeeded = (val) => {

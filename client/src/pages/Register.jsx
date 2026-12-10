@@ -1,108 +1,124 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Field from '../components/Field';
+import PasswordRules from '../components/PasswordRules';
+import { emailProblem, passwordProblem } from '../lib/accountRules';
+
+const validate = ({ username, email, password }) => {
+  const errors = {};
+  if (!username.trim()) errors.username = 'Pick a username.';
+  else if (username.trim().length < 3) errors.username = 'Usernames need at least 3 characters.';
+
+  const emailError = emailProblem(email);
+  if (emailError) errors.email = emailError;
+  const passwordError = passwordProblem(password);
+  if (passwordError) errors.password = passwordError;
+  return errors;
+};
 
 const Register = () => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
 
+  // Once a field has shown an error, re-check it as the person types.
+  const recheck = (field, values) => {
+    if (!errors[field]) return;
+    setErrors((prev) => ({ ...prev, [field]: validate(values)[field] }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Email Validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setError('Please enter a valid email address');
+    if (submitting) return;
+    setFormError('');
+    const found = validate({ username, email, password });
+    setErrors(found);
+    if (Object.keys(found).length) {
+      // Move focus to the first field that needs attention.
+      const form = e.currentTarget;
+      requestAnimationFrame(() => form.querySelector('[aria-invalid="true"]')?.focus());
       return;
     }
 
-    // Allowed Domains Check
-    const allowedDomains = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'proton.me', 'aol.com'];
-    const domain = email.split('@')[1];
-    if (!allowedDomains.includes(domain)) {
-        setError(`Email provider not allowed. Please use a major provider (e.g., Gmail, Yahoo, Outlook).`);
-        return;
-    }
-
-    // Password Strength Validation
-    if (password.length < 7) {
-      setError('Password must be at least 7 characters long');
-      return;
-    }
-    if (!/[0-9]/.test(password)) {
-      setError('Password must contain at least one number');
-      return;
-    }
-    if (!/[A-Z]/.test(password)) {
-      setError('Password must contain at least one uppercase letter');
-      return;
-    }
-
+    setSubmitting(true);
     try {
-      await register(username, email, password);
+      await register(username.trim(), email.trim(), password);
       navigate('/setup');
     } catch (err) {
-      setError('Registration failed. Email or username may be taken.');
+      const status = err.response?.status;
+      setFormError(
+        err.response?.data?.error ||
+          (status ? 'That email or username is already taken.' : 'Can\'t reach Bandmate right now. Check your connection and try again.')
+      );
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-dark">
-      <div className="w-full max-w-md p-8 space-y-6 bg-dark-light rounded-2xl shadow-xl border border-white/10">
-        <h2 className="text-6xl text-center text-primary">
+    <div className="flex items-center justify-center min-h-dvh bg-dark p-4">
+      <div className="w-full max-w-md p-6 sm:p-8 space-y-6 bg-dark-light rounded-2xl shadow-xl border border-white/10">
+        <h1 className="text-6xl text-center text-primary">
           Bandmate
-        </h2>
-        <h3 className="text-xl text-center text-gray-400">Create Account</h3>
-        
-        {error && <div className="p-3 text-sm text-red-400 bg-red-500/10 rounded-lg">{error}</div>}
-        
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-400">Username</label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-4 py-2 mt-1 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-white"
-              required
-            />
+        </h1>
+        <h2 className="text-xl text-center text-gray-300 font-sans normal-case tracking-normal">Create your account</h2>
+
+        {formError && (
+          <div role="alert" className="p-3 text-sm text-red-200 bg-red-500/10 border border-red-400/40 rounded-lg">
+            {formError}
           </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <Field
+            label="Username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={30}
+            value={username}
+            error={errors.username}
+            onChange={(e) => { setUsername(e.target.value); recheck('username', { username: e.target.value, email, password }); }}
+          />
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            error={errors.email}
+            onChange={(e) => { setEmail(e.target.value); recheck('email', { username, email: e.target.value, password }); }}
+          />
           <div>
-            <label className="block text-sm font-medium text-gray-400">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-4 py-2 mt-1 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-white"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-400">Password</label>
-            <input
+            <Field
+              label="Password"
               type="password"
+              autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 mt-1 bg-dark/50 border border-gray-700 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none text-white"
-              required
+              error={errors.password}
+              onChange={(e) => { setPassword(e.target.value); recheck('password', { username, email, password: e.target.value }); }}
             />
+            <PasswordRules password={password} />
           </div>
           <button
             type="submit"
-            className="w-full py-3 font-bold bg-primary text-ink hover:bg-primary-hover rounded-lg transition-colors"
+            disabled={submitting}
+            aria-busy={submitting || undefined}
+            className="w-full min-h-12 py-3 font-bold bg-primary text-ink hover:bg-primary-hover rounded-lg transition-colors disabled:opacity-70 disabled:cursor-wait"
           >
-            Sign Up
+            {submitting ? 'Creating your account…' : 'Sign up'}
           </button>
         </form>
-        
+
         <p className="text-center text-gray-400">
           Already have an account?{' '}
           <Link to="/login" className="inline-block py-3 -my-3 px-1 text-primary hover:underline">
-            Login
+            Log in
           </Link>
         </p>
       </div>

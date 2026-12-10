@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Matching from './Matching';
@@ -7,6 +7,7 @@ import Notifications from './Notifications';
 import Profile from './Profile';
 import Settings from './Settings';
 import api from '../api';
+import Avatar from '../components/Avatar';
 import toast from 'react-hot-toast';
 import Icon from '../components/Icon';
 
@@ -96,11 +97,7 @@ const Dashboard = () => {
 
         <div className="p-4 border-t border-white/10 space-y-4">
           <div className="flex items-center gap-3 px-2">
-            <img
-              src={user?.profile_picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || '')}&background=random`}
-              alt=""
-              className="w-10 h-10 rounded-full object-cover border border-white/10"
-            />
+            <Avatar src={user?.profile_picture} name={user?.nickname || user?.username} className="w-10 h-10 rounded-full border border-white/10" />
             <div className="min-w-0">
               <p className="text-sm font-bold text-white truncate">{user?.nickname || user?.username}</p>
               <p className="text-xs text-gray-400 truncate">@{user?.username}</p>
