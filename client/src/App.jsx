@@ -25,8 +25,10 @@ const ResponsiveToaster = () => {
 
   return (
     <Toaster
-      position={isPhone ? 'bottom-center' : 'top-right'}
-      containerStyle={isPhone ? { bottom: 'calc(4.5rem + env(safe-area-inset-bottom))' } : undefined}
+      // Phones: top, just under the 3.5rem header, clear of the swipe
+      // buttons and tab bar that live at the bottom.
+      position={isPhone ? 'top-center' : 'top-right'}
+      containerStyle={isPhone ? { top: 'calc(3.75rem + env(safe-area-inset-top))' } : undefined}
       toastOptions={{
         style: {
           background: '#201c19',
