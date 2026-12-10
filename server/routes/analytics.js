@@ -3,6 +3,7 @@ const router = express.Router();
 const { pool } = require('../db');
 
 const jwt = require('jsonwebtoken');
+const { JWT_SECRET } = require('../config');
 
 // POST /api/analytics/log
 router.post('/log', async (req, res) => {
@@ -18,7 +19,7 @@ router.post('/log', async (req, res) => {
     const token = req.headers.authorization.split(' ')[1];
     if (token) {
       try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret_key');
+        const decoded = jwt.verify(token, JWT_SECRET);
         user_id = decoded.id;
         console.log('[Analytics-Server] Decoded User ID from Token:', user_id);
       } catch (err) {

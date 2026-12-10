@@ -66,7 +66,22 @@ Built with a modern, robust stack designed for performance and scalability:
     npm install
     ```
 
-3.  **Run the App**
+3.  **Configure the server**
+
+    Create `server/.env` with your MariaDB connection and a secret for signing login tokens. The server won't start without `JWT_SECRET`.
+
+    ```env
+    PORT=3000
+    DB_HOST=localhost
+    DB_USER=root
+    DB_PASSWORD=
+    DB_NAME=bandmate
+    JWT_SECRET=replace_with_a_long_random_string
+    ```
+
+    Generate a secret with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+
+4.  **Run the App**
 
     ```bash
     # Terminal 1: Application Server
@@ -78,5 +93,5 @@ Built with a modern, robust stack designed for performance and scalability:
     npm run dev
     ```
 
-4.  **Jam!**
+5.  **Jam!**
     Open `http://localhost:5173` in your browser.

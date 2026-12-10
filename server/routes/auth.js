@@ -1,6 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { JWT_SECRET } = require('../config');
 const { pool } = require('../db');
 
 const router = express.Router();
@@ -41,7 +42,7 @@ router.post('/register', async (req, res) => {
     // MariaDB returns insertId as BigInt, convert to string or number
     const userId = Number(result.insertId);
 
-    const token = jwt.sign({ id: userId, username }, process.env.JWT_SECRET || 'secret_key', { expiresIn: '24h' });
+    const token = jwt.sign({ id: userId, username }, JWT_SECRET, { expiresIn: '24h' });
     
 
     // Log Analytics: Registration
@@ -86,7 +87,7 @@ router.post('/login', async (req, res) => {
     }
     console.log(`[LOGIN_DEBUG] Password verified for user: ${user.username}`);
 
-    const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET || 'secret_key', { expiresIn: '24h' });
+    const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: '24h' });
     
     // Log Analytics: Login
     try {

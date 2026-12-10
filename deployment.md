@@ -117,6 +117,13 @@ DB_HOST=localhost
 DB_USER=bandmate_user
 DB_PASSWORD=secure_password
 DB_NAME=bandmate
+JWT_SECRET=replace_with_a_long_random_string
+```
+
+`JWT_SECRET` signs login tokens and is required: the server refuses to start without it. Generate one with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
 **Start Backend:**
