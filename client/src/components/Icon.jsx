@@ -33,6 +33,8 @@ const paths = {
       <circle cx="8" cy="17" r="2" />
     </>
   ),
+  // A funnel: narrow down who shows up.
+  filter: <path d="M4 5.5h16l-6 7.5v5l-4 1.5v-6.5Z" />,
   logout: (
     <>
       <path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14" />

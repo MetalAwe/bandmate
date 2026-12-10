@@ -49,8 +49,11 @@ const ProfileCard = ({ user, isPreview = false, heightClass }) => {
             {name}
             {age && <span className="text-2xl font-normal opacity-80">, {age}</span>}
           </h2>
-          {user.nickname && user.username && <p className="text-sm text-gray-300 mb-2 truncate">@{user.username}</p>}
-          {bio && <p className="text-gray-200 line-clamp-2 break-words">{bio}</p>}
+          {user.nickname && user.username && <p className="text-sm text-gray-300 truncate">@{user.username}</p>}
+          {/* What they play, at a glance; the bio is read once, below */}
+          {instruments.length > 0 && (
+            <p className="mt-1 text-lg font-semibold text-primary truncate">{instruments.join(' · ')}</p>
+          )}
         </div>
       </div>
 

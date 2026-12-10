@@ -139,8 +139,8 @@ const ProfileSetup = () => {
       await api.put('/users/me', formData);
       await refreshUser();
       if (firstRun) {
-        // First value: straight into the deck, no filter screen in the way.
-        navigate('/', { replace: true, state: { fromSetup: true } });
+        // First value: straight into the Discover deck.
+        navigate('/', { replace: true });
       } else {
         toast.success('Profile saved');
         navigate('/profile');

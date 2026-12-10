@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
 import ProfileCard from '../components/ProfileCard';
@@ -7,6 +7,7 @@ import MatchScreen from '../components/MatchScreen';
 import SwipeCard from '../components/SwipeCard';
 import { INSTRUMENTS, GENRES, toList } from '../lib/taxonomy';
 import ChipGroup from '../components/ChipGroup';
+import Dialog from '../components/Dialog';
 import Icon from '../components/Icon';
 import { CardSkeleton } from '../components/Skeleton';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +15,35 @@ import { useAuth } from '../context/AuthContext';
 const UNDO_MS = 5000;
 
 const nameOf = (profile) => profile.nickname || profile.username;
+
+// Filters are remembered per account on this device.
+const NO_FILTERS = { instruments: [], genres: [] };
+const filtersKey = (userId) => `bandmate.filters.${userId ?? 'anon'}`;
+
+const loadFilters = (userId) => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(filtersKey(userId)) || 'null');
+    if (!saved) return NO_FILTERS;
+    // Drop anything no longer on the shared lists.
+    return {
+      instruments: (saved.instruments || []).filter((i) => INSTRUMENTS.includes(i)),
+      genres: (saved.genres || []).filter((g) => GENRES.includes(g)),
+    };
+  } catch {
+    return NO_FILTERS;
+  }
+};
+
+const saveFilters = (userId, filters) => {
+  try { localStorage.setItem(filtersKey(userId), JSON.stringify(filters)); } catch { /* private mode: just don't remember */ }
+};
+
+const describeFilters = ({ instruments, genres }) => {
+  const picked = [...instruments, ...genres];
+  if (picked.length === 0) return 'Everyone';
+  if (picked.length <= 2) return picked.join(', ');
+  return `${picked.slice(0, 2).join(', ')} +${picked.length - 2}`;
+};
 
 const Matching = () => {
   const { user } = useAuth();
@@ -27,20 +57,16 @@ const Matching = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const routerLocation = useLocation();
-  // Fresh from setup: go straight to the deck rather than the filter screen.
-  const [showPreferences, setShowPreferences] = useState(() => !routerLocation.state?.fromSetup);
-  const [preferences, setPreferences] = useState({
-    instruments: [],
-    genres: []
-  });
-
+  // Discover opens straight on the cards with the last filters used;
+  // the filter panel is a pop-up reached from the chip above the deck.
+  const [preferences, setPreferences] = useState(() => loadFilters(user?.id));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [draft, setDraft] = useState(preferences);
 
   useEffect(() => {
-    if (!showPreferences) {
-      fetchProfiles();
-    }
-  }, [showPreferences]);
+    fetchProfiles();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fetchProfiles = async (prefs = preferences) => {
     try {
@@ -83,7 +109,7 @@ const Matching = () => {
   const pendingPassRef = useRef(null); // { profile, timer }
 
   const savePass = (profile) => {
-    postSwipe(profile, 'pass').catch((error) => {
+    return postSwipe(profile, 'pass').catch((error) => {
       console.error('Error saving pass', error);
       toast.error(`Your pass on ${nameOf(profile)} wasn't saved. They may show up again.`);
     });
@@ -95,7 +121,7 @@ const Matching = () => {
     clearTimeout(waiting.timer);
     pendingPassRef.current = null;
     setUndo(null);
-    savePass(waiting.profile);
+    return savePass(waiting.profile);
   };
 
   // Leaving Discover saves a pass that is still waiting.
@@ -166,7 +192,7 @@ const Matching = () => {
   // Arrow keys: left passes, right likes. Ignored while typing,
   // while the match screen is open, or before the cards are showing.
   useEffect(() => {
-    if (showPreferences || loading || match) return;
+    if (filtersOpen || loading || match) return;
     const onKeyDown = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
@@ -180,7 +206,7 @@ const Matching = () => {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showPreferences, loading, match]);
+  }, [filtersOpen, loading, match]);
 
   const closeMatch = useCallback(() => setMatch(null), []);
 
@@ -194,8 +220,8 @@ const Matching = () => {
     <MatchScreen me={user} them={match} onMessage={messageMatch} onClose={closeMatch} />
   );
 
-  const togglePreference = (type, value) => {
-    setPreferences(prev => {
+  const toggleDraft = (type, value) => {
+    setDraft(prev => {
       const current = prev[type];
       const updated = current.includes(value)
         ? current.filter(item => item !== value)
@@ -218,44 +244,89 @@ const Matching = () => {
     </div>
   );
 
-  if (showPreferences) {
-    return (
-      <div className="min-h-full flex items-center justify-center md:p-4">
-        <div className="bg-dark-light p-5 sm:p-8 rounded-3xl max-w-md w-full border border-white/10 shadow-2xl">
-          <h2 className="text-4xl text-white mb-2 text-center">What are you looking for?</h2>
-          <p className="text-center text-sm text-gray-400 mb-6">Pick none to see everyone.</p>
+  // Save any waiting pass first, so the person passed on isn't fetched again.
+  const applyFilters = async (next) => {
+    setFiltersOpen(false);
+    setPreferences(next);
+    saveFilters(user?.id, next);
+    await flushPendingPass();
+    fetchProfiles(next);
+  };
 
-          <ChipGroup
-            className="mb-6"
-            legend="Instruments"
-            options={INSTRUMENTS}
-            selected={preferences.instruments}
-            onToggle={(value) => togglePreference('instruments', value)}
-          />
-          <ChipGroup
-            className="mb-8"
-            legend="Genres"
-            options={GENRES}
-            selected={preferences.genres}
-            onToggle={(value) => togglePreference('genres', value)}
-            tone="secondary"
-          />
+  const openFilters = () => { setDraft(preferences); setFiltersOpen(true); };
 
-          <button
-            type="button"
-            onClick={() => { setLoadError(false); setShowPreferences(false); }}
-            className="w-full min-h-12 py-3 bg-primary text-ink hover:bg-primary-hover rounded-xl font-bold text-lg transition-colors shadow-lg"
-          >
-            Start matching
-          </button>
-        </div>
+  const filtered = preferences.instruments.length > 0 || preferences.genres.length > 0;
+
+  const filterBar = (
+    <div className="w-full max-w-sm shrink-0 flex items-center gap-2 mb-3">
+      <button
+        type="button"
+        onClick={openFilters}
+        aria-haspopup="dialog"
+        className={`min-h-11 min-w-0 inline-flex items-center gap-2 pl-3 pr-4 rounded-full border text-sm font-semibold transition-colors ${filtered ? 'border-primary/60 bg-primary/10 text-primary hover:bg-primary/20' : 'border-gray-500 text-gray-200 hover:bg-white/5'}`}
+      >
+        <Icon name="filter" className="w-5 h-5 shrink-0" />
+        <span className="sr-only">Filters: </span>
+        <span className="truncate">{describeFilters(preferences)}</span>
+      </button>
+      {filtered && (
+        <button
+          type="button"
+          onClick={() => applyFilters(NO_FILTERS)}
+          className="min-h-11 px-3 rounded-full text-sm text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+        >
+          Clear
+        </button>
+      )}
+    </div>
+  );
+
+  const filterDialog = filtersOpen && (
+    <Dialog labelledBy="filters-title" onClose={() => setFiltersOpen(false)} className="sm:max-w-md">
+      <div className="bg-dark-light rounded-3xl border border-white/10 shadow-2xl p-5 sm:p-8">
+      <h2 id="filters-title" className="text-4xl text-white mb-1">Filters</h2>
+      <p className="text-sm text-gray-400 mb-6">Pick none to see everyone. Bandmate remembers these for next time.</p>
+      <ChipGroup
+        className="mb-6"
+        legend="Instruments"
+        options={INSTRUMENTS}
+        selected={draft.instruments}
+        onToggle={(value) => toggleDraft('instruments', value)}
+      />
+      <ChipGroup
+        className="mb-8"
+        legend="Genres"
+        options={GENRES}
+        selected={draft.genres}
+        onToggle={(value) => toggleDraft('genres', value)}
+        tone="secondary"
+      />
+      <div className="flex flex-col-reverse sm:flex-row gap-3">
+        <button
+          type="button"
+          onClick={() => setDraft(NO_FILTERS)}
+          disabled={draft.instruments.length + draft.genres.length === 0}
+          className="flex-1 min-h-12 py-3 font-bold text-white border border-gray-500 rounded-xl hover:bg-white/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Reset
+        </button>
+        <button
+          type="button"
+          data-autofocus
+          onClick={() => applyFilters(draft)}
+          className="flex-1 min-h-12 py-3 bg-primary text-ink hover:bg-primary-hover rounded-xl font-bold transition-colors"
+        >
+          Show musicians
+        </button>
       </div>
-    );
-  }
+      </div>
+    </Dialog>
+  );
 
   if (loading) {
     return (
       <div className="flex flex-col items-center h-full md:py-2">
+        {filterBar}
         <div className="w-full max-w-sm flex-1 min-h-[22rem] max-h-[600px]">
           <CardSkeleton />
         </div>
@@ -284,7 +355,6 @@ const Matching = () => {
   }
 
   if (currentIndex >= profiles.length) {
-    const filtered = preferences.instruments.length > 0 || preferences.genres.length > 0;
     // What a fuller profile would still need: the one thing worth doing while you wait.
     const missing = [
       !user?.profile_picture && 'a photo',
@@ -297,6 +367,7 @@ const Matching = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-full text-center py-6">
         {matchScreen}
+        {filterDialog}
         <p className="sr-only" aria-live="polite">{announcement}</p>
         <Icon name="discover" className="w-16 h-16 mb-4 text-primary/60" />
         <h2 className="text-4xl text-white mb-2">
@@ -304,7 +375,7 @@ const Matching = () => {
         </h2>
         <p className="text-gray-300 mb-6 max-w-sm">
           {filtered
-            ? 'There may be more musicians outside the instruments and genres you picked.'
+            ? `You're filtering for ${describeFilters(preferences)}. There may be more musicians outside those picks.`
             : "You've seen every musician on Bandmate right now. New people join all the time."}
         </p>
 
@@ -312,12 +383,7 @@ const Matching = () => {
           {filtered ? (
             <button
               type="button"
-              onClick={() => {
-                flushPendingPass();
-                const everyone = { instruments: [], genres: [] };
-                setPreferences(everyone);
-                fetchProfiles(everyone);
-              }}
+              onClick={() => applyFilters(NO_FILTERS)}
               className="min-h-12 px-6 py-3 bg-primary text-ink rounded-xl font-bold hover:bg-primary-hover transition-colors"
             >
               Show everyone
@@ -333,11 +399,8 @@ const Matching = () => {
           )}
           <button
             type="button"
-            onClick={() => {
-              flushPendingPass();
-              setCurrentIndex(0);
-              setShowPreferences(true);
-            }}
+            onClick={openFilters}
+            aria-haspopup="dialog"
             className={secondary}
           >
             Change filters
@@ -369,7 +432,9 @@ const Matching = () => {
   return (
     <div className="flex flex-col items-center h-full md:py-2">
       {matchScreen}
+      {filterDialog}
       <p className="sr-only" aria-live="polite">{announcement}</p>
+      {filterBar}
       {/* The card takes what space is left, so the buttons below never leave the screen */}
       <div className="w-full max-w-sm flex-1 min-h-[22rem] max-h-[600px] flex flex-col justify-center">
         <SwipeCard key={currentProfile.id} ref={cardRef} onCommit={commitSwipe} disabled={busy}>
