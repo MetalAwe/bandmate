@@ -78,8 +78,6 @@ const upload = multer({ storage });
 // Send message (supports file upload)
 router.post("/", authenticateToken, upload.single('audio'), async (req, res) => {
   console.log('Received message send request');
-  console.log('Body:', req.body);
-  console.log('File:', req.file);
 
   const { receiver_id, content, type } = req.body; // type: 'text' or 'audio'
   const file = req.file;

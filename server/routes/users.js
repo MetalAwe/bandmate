@@ -49,8 +49,6 @@ const upload = multer({ storage });
 // Update profile
 router.put('/me', authenticateToken, upload.single('profile_picture'), async (req, res) => {
   console.log('Received profile update request');
-  console.log('Body:', req.body);
-  console.log('File:', req.file);
   
   const { username, nickname, bio, location_lat, location_lon, instruments, genres, interests, age, social_links } = req.body;
   const userId = req.user.id;
