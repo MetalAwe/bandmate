@@ -10,7 +10,7 @@ import ChipGroup from '../components/ChipGroup';
 import Dialog from '../components/Dialog';
 import Icon from '../components/Icon';
 import { CardSkeleton } from '../components/Skeleton';
-import { distanceKm, describeDistance } from '../lib/distance';
+import { describeDistance } from '../lib/distance';
 import { useAuth } from '../context/AuthContext';
 
 const UNDO_MS = 5000;
@@ -439,7 +439,7 @@ const Matching = () => {
       {/* The card takes what space is left, so the buttons below never leave the screen */}
       <div className="w-full max-w-sm flex-1 min-h-[22rem] max-h-[600px] flex flex-col justify-center">
         <SwipeCard key={currentProfile.id} ref={cardRef} onCommit={commitSwipe} disabled={busy}>
-          <ProfileCard user={currentProfile} isPreview={true} heightClass="h-full" distance={describeDistance(distanceKm(user, currentProfile))} />
+          <ProfileCard user={currentProfile} isPreview={true} heightClass="h-full" distance={describeDistance(currentProfile.distance_km)} />
         </SwipeCard>
       </div>
 

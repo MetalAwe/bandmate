@@ -8,6 +8,7 @@ import ProfileCard from '../components/ProfileCard';
 import Dialog from '../components/Dialog';
 import { ChatSkeleton, ListSkeleton } from '../components/Skeleton';
 import { useUnread } from '../lib/unread';
+import { describeDistance } from '../lib/distance';
 import toast from 'react-hot-toast';
 
 
@@ -168,7 +169,7 @@ const ChatWindow = () => {
     <div className="flex flex-col h-full bg-dark relative">
       {showProfile && otherUser && (
         <Dialog label={`${theirName}'s profile`} onClose={closeProfile}>
-          <ProfileCard user={otherUser} isPreview={true} />
+          <ProfileCard user={otherUser} isPreview={true} distance={describeDistance(otherUser.distance_km)} />
           <button
             type="button"
             onClick={closeProfile}

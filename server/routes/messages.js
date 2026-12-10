@@ -1,6 +1,7 @@
 const express = require("express");
 const { pool } = require("../db");
 const authenticateToken = require("../middleware/auth");
+const { withDistance, viewerLocation } = require("../lib/distance");
 
 const router = express.Router();
 
@@ -37,7 +38,8 @@ router.get("/conversations", authenticateToken, async (req, res) => {
       user.interests = parseIfNeeded(user.interests);
     });
 
-    res.json(conversations);
+    // Exact coordinates stay on the server; send a rough distance instead.
+    res.json(withDistance(await viewerLocation(pool, req.user.id), conversations));
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
