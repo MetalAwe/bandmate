@@ -175,3 +175,25 @@
 @keyframes match-rise {
   from { opacity: 0; transform: translateY(12px); }
 }
+
+/*
+ * Swipe deck. The stamp is inked like a gig-poster rubber stamp; the card
+ * that follows settles in from slightly smaller, as if it was under the last.
+ */
+@layer components {
+  .swipe-stamp {
+    @apply pointer-events-none absolute top-8 z-10 rounded-md border-4 bg-dark/60 px-3 pb-0.5 pt-1.5 font-display text-5xl uppercase leading-none tracking-wide;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swipe-card-enter { animation: swipe-card-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-card-enter { animation: match-fade 160ms ease-out both; }
+}
+
+@keyframes swipe-card-in {
+  from { opacity: 0; transform: scale(0.96); }
+}

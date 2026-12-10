@@ -1,15 +1,20 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
 import ProfileCard from '../components/ProfileCard';
 import MatchScreen from '../components/MatchScreen';
+import SwipeCard from '../components/SwipeCard';
 import { useAuth } from '../context/AuthContext';
 
 const Matching = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [match, setMatch] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+  const busyRef = useRef(false);
+  const cardRef = useRef(null);
   const [profiles, setProfiles] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -73,11 +78,57 @@ const Matching = () => {
       }
 
       setCurrentIndex(prev => prev + 1);
+      return true;
     } catch (error) {
       console.error('Error swiping', error);
       toast.error('Failed to swipe');
+      return false;
     }
   };
+
+  // Every swipe path (drag, buttons, arrow keys) comes through here:
+  // animate the card off, then record the swipe; bring it back on failure.
+  const commitSwipe = async (action) => {
+    if (busyRef.current || currentIndex >= profiles.length) return;
+    busyRef.current = true;
+    setBusy(true);
+    const profile = profiles[currentIndex];
+    const name = profile.nickname || profile.username;
+    try {
+      await cardRef.current?.fling(action);
+      const ok = await handleSwipe(action);
+      if (ok) {
+        setAnnouncement(action === 'like' ? `Liked ${name}` : `Passed on ${name}`);
+      } else {
+        cardRef.current?.restore();
+      }
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const commitRef = useRef(commitSwipe);
+  commitRef.current = commitSwipe;
+
+  // Arrow keys: left passes, right likes. Ignored while typing,
+  // while the match screen is open, or before the cards are showing.
+  useEffect(() => {
+    if (showPreferences || loading || match) return;
+    const onKeyDown = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        commitRef.current('pass');
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        commitRef.current('like');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showPreferences, loading, match]);
 
   const closeMatch = useCallback(() => setMatch(null), []);
 
@@ -162,6 +213,7 @@ const Matching = () => {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center p-6">
         {matchScreen}
+        <p className="sr-only" aria-live="polite">{announcement}</p>
         <div className="text-6xl mb-4">🎵</div>
         <h2 className="text-4xl text-white mb-2">No more profiles!</h2>
         <p className="text-gray-400 mb-6">Check back later for more musicians.</p>
@@ -183,24 +235,42 @@ const Matching = () => {
   return (
     <div className="flex flex-col items-center justify-center h-full p-4">
       {matchScreen}
+      <p className="sr-only" aria-live="polite">{announcement}</p>
       <div className="w-full max-w-sm mb-6">
-        <ProfileCard user={currentProfile} isPreview={true} />
+        <SwipeCard key={currentProfile.id} ref={cardRef} onCommit={commitSwipe} disabled={busy}>
+          <ProfileCard user={currentProfile} isPreview={true} />
+        </SwipeCard>
       </div>
 
       <div className="flex gap-6">
         <button
-          onClick={() => handleSwipe('pass')}
-          className="w-16 h-16 rounded-full bg-dark-light border-2 border-gray-500 text-gray-300 text-3xl flex items-center justify-center hover:bg-gray-700 hover:text-white transition-all shadow-lg hover:scale-110"
+          type="button"
+          onClick={() => commitSwipe('pass')}
+          disabled={busy}
+          aria-label={`Pass on ${currentProfile.nickname || currentProfile.username}`}
+          aria-keyshortcuts="ArrowLeft"
+          className="w-16 h-16 rounded-full bg-dark-light border-2 border-gray-500 text-gray-300 text-3xl flex items-center justify-center hover:bg-gray-700 hover:text-white active:scale-95 transition-[color,background-color,transform] duration-150 shadow-lg disabled:opacity-60"
         >
-          ✕
+          <span aria-hidden="true">✕</span>
         </button>
         <button
-          onClick={() => handleSwipe('like')}
-          className="w-16 h-16 rounded-full bg-dark-light border-2 border-primary text-primary text-3xl flex items-center justify-center hover:bg-primary hover:text-ink transition-all shadow-lg hover:scale-110"
+          type="button"
+          onClick={() => commitSwipe('like')}
+          disabled={busy}
+          aria-label={`Like ${currentProfile.nickname || currentProfile.username}`}
+          aria-keyshortcuts="ArrowRight"
+          className="w-16 h-16 rounded-full bg-dark-light border-2 border-primary text-primary text-3xl flex items-center justify-center hover:bg-primary hover:text-ink active:scale-95 transition-[color,background-color,transform] duration-150 shadow-lg disabled:opacity-60"
         >
-          ♥
+          <span aria-hidden="true">♥</span>
         </button>
       </div>
+
+      <p className="mt-4 text-sm text-gray-400 hidden [@media(pointer:fine)]:block">
+        Drag the card, or press <kbd className="font-sans font-semibold text-gray-200">←</kbd> to pass and <kbd className="font-sans font-semibold text-gray-200">→</kbd> to like
+      </p>
+      <p className="mt-4 text-sm text-gray-400 hidden [@media(pointer:coarse)]:block">
+        Swipe the card right to like, left to pass
+      </p>
     </div>
   );
 };
