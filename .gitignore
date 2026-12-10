@@ -1,0 +1,14 @@
+node_modules
+.env
+dist
+build
+uploads
+.DS_Store
+.gemini
+
+# Local-only: SQLite leftovers and the bundled DB Browser program
+server/bandmate.db
+server/sqlitedriver/
+
+# Impeccable design-hook cache
+.impeccable/hook.cache.json
