@@ -8,7 +8,6 @@ const { JWT_SECRET } = require('../config');
 // POST /api/analytics/log
 router.post('/log', async (req, res) => {
   console.log('[Analytics-Server] Received Log Request:', req.body);
-  console.log('[Analytics-Server] Auth Header:', req.headers.authorization);
 
   const { event_type, event_data } = req.body;
   
