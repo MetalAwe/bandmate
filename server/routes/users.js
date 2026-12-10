@@ -11,7 +11,7 @@ router.get('/me', authenticateToken, async (req, res) => {
     const rows = await pool.query('SELECT id, username, nickname, email, bio, location_lat, location_lon, instruments, genres, interests, age, social_links, profile_picture FROM users WHERE id = ?', [req.user.id]);
     const user = rows[0];
     
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user) return res.status(404).json({ error: "That account doesn't exist." });
     
     // Helper to ensure parsed JSON
     const parseIfNeeded = (val) => {
@@ -29,7 +29,7 @@ router.get('/me', authenticateToken, async (req, res) => {
     res.json(user);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   }
 });
 
@@ -66,8 +66,8 @@ router.put('/me', authenticateToken, upload.single('profile_picture'), async (re
     const parsedSocialLinks = typeof social_links === 'string' ? JSON.parse(social_links) : social_links;
 
     // Validation (basic)
-    if (parsedInstruments && parsedInstruments.length > 5) return res.status(400).json({ error: 'Max 5 instruments' });
-    if (parsedGenres && parsedGenres.length > 5) return res.status(400).json({ error: 'Max 5 genres' });
+    if (parsedInstruments && parsedInstruments.length > 5) return res.status(400).json({ error: 'Pick up to 5 instruments.' });
+    if (parsedGenres && parsedGenres.length > 5) return res.status(400).json({ error: 'Pick up to 5 genres.' });
 
     // Age is optional on an update (COALESCE keeps the stored value), but when
     // it is sent it must be a whole number in the allowed range. The client
@@ -117,9 +117,9 @@ router.put('/me', authenticateToken, upload.single('profile_picture'), async (re
   } catch (error) {
     console.error('Error updating profile:', error);
     if (error.code === 'ER_DUP_ENTRY') {
-      return res.status(400).json({ error: 'Username already taken' });
+      return res.status(400).json({ error: 'That username is taken. Try another.', field: 'username' });
     }
-    res.status(500).json({ error: 'Failed to update profile' });
+    res.status(500).json({ error: "Your profile wasn't saved. Try again in a moment." });
   }
 });
 
@@ -129,7 +129,7 @@ router.put('/account', authenticateToken, async (req, res) => {
   const userId = req.user.id;
 
   if (!email && !newPassword) {
-    return res.status(400).json({ error: 'Nothing to update' });
+    return res.status(400).json({ error: 'Change your email or password first.' });
   }
 
   // Allowed Domains Check for email update
@@ -137,7 +137,7 @@ router.put('/account', authenticateToken, async (req, res) => {
       const allowedDomains = ['gmail.com', 'yahoo.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'proton.me', 'aol.com'];
       const domain = email.split('@')[1];
       if (!domain || !allowedDomains.includes(domain)) {
-          return res.status(400).json({ error: 'Email provider not allowed. Please use a major provider.' });
+          return res.status(400).json({ error: 'Use a Gmail, Yahoo, Outlook, Hotmail, iCloud, Proton or AOL address.', field: 'email' });
       }
   }
 
@@ -145,7 +145,7 @@ router.put('/account', authenticateToken, async (req, res) => {
     // Verify current password if changing sensitive info
     if (newPassword || email) {
        if (!currentPassword) {
-         return res.status(400).json({ error: 'Current password required' });
+         return res.status(400).json({ error: 'Enter your current password to save changes.', field: 'currentPassword' });
        }
        
        const userRows = await pool.query('SELECT password_hash FROM users WHERE id = ?', [userId]);
@@ -153,7 +153,7 @@ router.put('/account', authenticateToken, async (req, res) => {
        
        const match = await bcrypt.compare(currentPassword, user.password_hash);
        if (!match) {
-         return res.status(400).json({ error: 'Invalid current password' });
+         return res.status(400).json({ error: "That isn't your current password.", field: 'currentPassword' });
        }
     }
 
@@ -168,13 +168,13 @@ router.put('/account', authenticateToken, async (req, res) => {
     if (newPassword) {
         // Password Strength Validation
         if (newPassword.length < 7) {
-            return res.status(400).json({ error: 'New password must be at least 7 characters long' });
+            return res.status(400).json({ error: 'Your new password needs at least 7 characters.', field: 'newPassword' });
         }
         if (!/[0-9]/.test(newPassword)) {
-            return res.status(400).json({ error: 'New password must contain at least one number' });
+            return res.status(400).json({ error: 'Your new password needs a number.', field: 'newPassword' });
         }
         if (!/[A-Z]/.test(newPassword)) {
-            return res.status(400).json({ error: 'New password must contain at least one uppercase letter' });
+            return res.status(400).json({ error: 'Your new password needs an uppercase letter.', field: 'newPassword' });
         }
 
       const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -193,9 +193,9 @@ router.put('/account', authenticateToken, async (req, res) => {
   } catch (error) {
     console.error('Error updating account:', error);
     if (error.code === 'ER_DUP_ENTRY') {
-      return res.status(400).json({ error: 'Email already exists' });
+      return res.status(400).json({ error: 'Another account already uses that email.', field: 'email' });
     }
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   }
 });
 
@@ -232,7 +232,7 @@ router.get('/discover', authenticateToken, async (req, res) => {
     res.json(users);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   }
 });
 

@@ -40,7 +40,7 @@ router.get("/conversations", authenticateToken, async (req, res) => {
     res.json(conversations);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   }
 });
 
@@ -58,7 +58,7 @@ router.get("/:userId", authenticateToken, async (req, res) => {
     res.json(messages);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   }
 });
 
@@ -118,7 +118,7 @@ router.post("/", authenticateToken, upload.single('audio'), async (req, res) => 
     res.status(201).json(newMessage);
   } catch (error) {
     console.error("Error sending message:", error);
-    res.status(500).json({ error: "Server error" });
+    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   }
 });
 

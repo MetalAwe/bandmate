@@ -66,11 +66,25 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="p-8 text-white bg-red-900/50 min-h-screen">
-          <h1 className="text-4xl mb-4">Something went wrong.</h1>
-          <pre className="bg-black/50 p-4 rounded overflow-auto">
-            {this.state.error && this.state.error.toString()}
-          </pre>
+        <div role="alert" className="min-h-dvh bg-dark text-white flex flex-col items-center justify-center text-center p-6">
+          <p className="font-display uppercase text-3xl tracking-wide text-primary mb-6">Bandmate</p>
+          <h1 className="text-5xl mb-3">That broke on our side</h1>
+          <p className="text-gray-300 max-w-sm mb-6">Something on this page stopped working. Reloading usually fixes it, and nothing you saved is lost.</p>
+          <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs sm:max-w-none sm:w-auto">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="min-h-12 px-6 rounded-xl bg-primary text-ink font-bold hover:bg-primary-hover transition-colors"
+            >
+              Reload the page
+            </button>
+            <a href="/" className="min-h-12 px-6 inline-flex items-center justify-center rounded-xl border border-gray-500 font-bold hover:bg-white/5 transition-colors">
+              Go to Discover
+            </a>
+          </div>
+          {import.meta.env.DEV && this.state.error && (
+            <pre className="mt-8 max-w-full text-left text-xs text-gray-400 bg-black/40 p-4 rounded-lg overflow-auto">{this.state.error.toString()}</pre>
+          )}
         </div>
       );
     }

@@ -69,25 +69,26 @@ const ProfileSetup = () => {
 
   const getLocation = () => {
     if (!navigator.geolocation) {
-      setLocationStatus('This browser can\'t share your location.');
+      setLocationStatus("This browser can't share your location. You can skip this.");
       return;
     }
     setLocationStatus('Finding you…');
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocation({ lat: position.coords.latitude, lon: position.coords.longitude });
-        setLocationStatus('Location updated.');
+        setLocationStatus(firstRun ? 'Got it. It will be saved when you finish setup.' : 'Got it. It will be saved when you save your profile.');
       },
       (error) => {
         setLocationStatus(
           error.code === error.PERMISSION_DENIED
-            ? 'Location is blocked for this site. Allow it in your browser settings to use it.'
-            : 'Couldn\'t get your location. Try again.'
+            ? "Your browser blocked location for Bandmate. Allow it in the browser's site settings, or skip this."
+            : "Couldn't find your location. Try again, or skip this."
         );
       },
       { timeout: 10000 }
     );
   };
+
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -147,8 +148,16 @@ const ProfileSetup = () => {
       }
     } catch (error) {
       console.error('Failed to update profile', error);
-      toast.error(error.response?.data?.error || "Your profile wasn't saved. Check your connection and try again.");
+      const data = error.response?.data;
       setSaving(false);
+      if (data?.field === 'username') {
+        // Point at the field (back on step one during setup).
+        setErrors({ username: data.error });
+        if (firstRun) setStep(0);
+        requestAnimationFrame(() => document.querySelector('input[aria-invalid="true"]')?.focus());
+        return;
+      }
+      toast.error(data?.error || (error.response ? "Your profile wasn't saved. Try again in a moment." : "Can't reach Bandmate right now. Check your connection and try again."));
     }
   };
 
@@ -254,7 +263,9 @@ const ProfileSetup = () => {
         {location.lat ? 'Update my location' : 'Use my location'}
       </button>
       <p id="location-status" role="status" className="mt-1.5 text-sm text-gray-400 min-h-5">
-        {locationStatus || (location.lat ? 'Location saved.' : 'Used to show musicians near you.')}
+        {locationStatus || (location.lat
+          ? 'Location saved. Others see roughly how far away you are, never your exact spot.'
+          : 'Lets others see roughly how far away you are, like "12 km away". Never your exact spot.')}
       </p>
     </div>
   );

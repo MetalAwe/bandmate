@@ -19,7 +19,7 @@ const TagList = ({ title, items, tone }) => {
 };
 
 // heightClass lets a parent size the card (the swipe deck fits it to the screen).
-const ProfileCard = ({ user, isPreview = false, heightClass }) => {
+const ProfileCard = ({ user, isPreview = false, heightClass, distance }) => {
   if (!user) return null;
 
   const name = user.nickname || user.username || 'Unnamed musician';
@@ -51,8 +51,12 @@ const ProfileCard = ({ user, isPreview = false, heightClass }) => {
           </h2>
           {user.nickname && user.username && <p className="text-sm text-gray-300 truncate">@{user.username}</p>}
           {/* What they play, at a glance; the bio is read once, below */}
-          {instruments.length > 0 && (
-            <p className="mt-1 text-lg font-semibold text-primary truncate">{instruments.join(' · ')}</p>
+          {(instruments.length > 0 || distance) && (
+            <p className="mt-1 text-lg font-semibold truncate">
+              {instruments.length > 0 && <span className="text-primary">{instruments.join(' · ')}</span>}
+              {instruments.length > 0 && distance && <span aria-hidden="true" className="text-gray-400"> · </span>}
+              {distance && <span className="text-gray-200 font-medium">{distance}</span>}
+            </p>
           )}
         </div>
       </div>

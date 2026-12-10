@@ -10,6 +10,7 @@ import ChipGroup from '../components/ChipGroup';
 import Dialog from '../components/Dialog';
 import Icon from '../components/Icon';
 import { CardSkeleton } from '../components/Skeleton';
+import { distanceKm, describeDistance } from '../lib/distance';
 import { useAuth } from '../context/AuthContext';
 
 const UNDO_MS = 5000;
@@ -408,7 +409,7 @@ const Matching = () => {
         </div>
 
         <nav aria-label="While you wait" className="mt-6 flex flex-wrap justify-center gap-x-2 border-t border-white/10 pt-4 w-full max-w-xs">
-          <Link to="/notifications" className={secondary}>See your matches</Link>
+          <Link to="/matches" className={secondary}>See your matches</Link>
           <Link to="/messages" className={secondary}>Open messages</Link>
         </nav>
 
@@ -438,7 +439,7 @@ const Matching = () => {
       {/* The card takes what space is left, so the buttons below never leave the screen */}
       <div className="w-full max-w-sm flex-1 min-h-[22rem] max-h-[600px] flex flex-col justify-center">
         <SwipeCard key={currentProfile.id} ref={cardRef} onCommit={commitSwipe} disabled={busy}>
-          <ProfileCard user={currentProfile} isPreview={true} heightClass="h-full" />
+          <ProfileCard user={currentProfile} isPreview={true} heightClass="h-full" distance={describeDistance(distanceKm(user, currentProfile))} />
         </SwipeCard>
       </div>
 

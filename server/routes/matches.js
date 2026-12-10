@@ -77,7 +77,7 @@ router.post('/swipe', authenticateToken, async (req, res) => {
       return res.json({ success: true, message: 'Already swiped' });
     }
     console.error(error);
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   }
 });
 
@@ -109,7 +109,7 @@ router.get('/', authenticateToken, async (req, res) => {
     res.json(matches);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Server error' });
+    res.status(500).json({ error: 'Something went wrong on our side. Try again in a moment.' });
   }
 });
 

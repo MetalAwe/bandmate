@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
-import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import { Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Matching from './Matching';
 import Messages from './Messages';
-import Notifications from './Notifications';
+import Matches from './Matches';
+import { UnreadContext, useUnreadState } from '../lib/unread';
 import Profile from './Profile';
 import Settings from './Settings';
 import api from '../api';
@@ -11,9 +12,18 @@ import Avatar from '../components/Avatar';
 import toast from 'react-hot-toast';
 import Icon from '../components/Icon';
 
+// A count on a nav item; the number is also part of the link's name.
+const Badge = ({ count, className = '' }) =>
+  count > 0 ? (
+    <span aria-hidden="true" className={`min-w-5 h-5 px-1.5 rounded-full bg-primary text-ink text-[11px] font-bold leading-5 text-center tabular-nums ${className}`}>
+      {count > 9 ? '9+' : count}
+    </span>
+  ) : null;
+
 const Dashboard = () => {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const unread = useUnreadState();
 
   // Global Notification Polling
   useEffect(() => {
@@ -54,10 +64,11 @@ const Dashboard = () => {
 
   const navItems = [
     { path: '/', label: 'Discover', icon: 'discover' },
-    { path: '/messages', label: 'Messages', icon: 'messages' },
-    { path: '/notifications', label: 'Matches', icon: 'matches' },
+    { path: '/messages', label: 'Messages', icon: 'messages', count: unread.messages.length, unit: 'unread' },
+    { path: '/matches', label: 'Matches', icon: 'matches', count: unread.matches.length, unit: 'new' },
     { path: '/profile', label: 'Profile', icon: 'profile' },
   ];
+  const nameOf = (item) => (item.count ? `${item.label}, ${item.count} ${item.unit}` : undefined);
 
   const isActive = (path) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
@@ -68,6 +79,7 @@ const Dashboard = () => {
   const isMessages = location.pathname.startsWith('/messages');
 
   return (
+    <UnreadContext.Provider value={unread}>
     <div className="flex h-dvh bg-dark">
       {/* Sidebar navigation: tablets and up */}
       <aside className="hidden md:flex w-60 lg:w-64 shrink-0 bg-dark-light border-r border-white/10 flex-col">
@@ -82,6 +94,7 @@ const Dashboard = () => {
             <Link
               key={item.path}
               to={item.path}
+              aria-label={nameOf(item)}
               aria-current={isActive(item.path) ? 'page' : undefined}
               className={`flex items-center gap-3 min-h-11 px-4 py-3 rounded-xl transition-colors ${
                 isActive(item.path)
@@ -90,7 +103,8 @@ const Dashboard = () => {
               }`}
             >
               <Icon name={item.icon} />
-              <span className="font-medium">{item.label}</span>
+              <span className="font-medium flex-1">{item.label}</span>
+              <Badge count={item.count} />
             </Link>
           ))}
         </nav>
@@ -149,7 +163,8 @@ const Dashboard = () => {
           <Routes>
             <Route path="/" element={<Matching />} />
             <Route path="/messages/*" element={<Messages />} />
-            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/matches" element={<Matches />} />
+            <Route path="/notifications" element={<Navigate to="/matches" replace />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>
@@ -165,12 +180,16 @@ const Dashboard = () => {
               <Link
                 key={item.path}
                 to={item.path}
+                aria-label={nameOf(item)}
                 aria-current={isActive(item.path) ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center gap-1 min-h-14 pt-2 pb-1.5 text-xs font-semibold transition-colors ${
+                className={`relative flex flex-col items-center justify-center gap-1 min-h-14 pt-2 pb-1.5 text-xs font-semibold transition-colors ${
                   isActive(item.path) ? 'text-primary' : 'text-gray-400 hover:text-white'
                 }`}
               >
-                <Icon name={item.icon} />
+                <span className="relative">
+                  <Icon name={item.icon} />
+                  <Badge count={item.count} className="absolute -top-1.5 left-3.5 ring-2 ring-dark-light" />
+                </span>
                 {item.label}
               </Link>
             ))}
@@ -178,6 +197,7 @@ const Dashboard = () => {
         )}
       </div>
     </div>
+    </UnreadContext.Provider>
   );
 };
 

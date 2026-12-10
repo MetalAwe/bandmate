@@ -7,6 +7,7 @@ import Icon from '../components/Icon';
 import ProfileCard from '../components/ProfileCard';
 import Dialog from '../components/Dialog';
 import { ChatSkeleton, ListSkeleton } from '../components/Skeleton';
+import { useUnread } from '../lib/unread';
 import toast from 'react-hot-toast';
 
 
@@ -30,6 +31,13 @@ const ChatWindow = () => {
   const [status, setStatus] = useState('loading'); // loading | ready | error
   const [uploading, setUploading] = useState(false);
   const [unseen, setUnseen] = useState(0);
+  const { messages: unreadFrom, markRead } = useUnread();
+  const hasUnread = unreadFrom.includes(Number(userId));
+
+  // Reading the chat clears its badge, including messages that arrive while it's open.
+  useEffect(() => {
+    if (hasUnread) markRead('message', userId);
+  }, [hasUnread, userId, markRead]);
   const [showProfile, setShowProfile] = useState(false);
 
   const scrollRef = useRef(null);
@@ -357,6 +365,7 @@ const MessagesLayout = () => {
   const { userId } = useParams();
   const [conversations, setConversations] = useState([]);
   const [listStatus, setListStatus] = useState('loading'); // loading | ready | error
+  const { messages: unreadFrom } = useUnread();
 
   // Poll for conversations
   useEffect(() => {
@@ -388,10 +397,13 @@ const MessagesLayout = () => {
           {listStatus === 'error' && (
             <p role="alert" className="p-6 text-center text-red-200">Conversations didn't load. They'll retry in a moment.</p>
           )}
-          {conversations.map(conv => (
+          {conversations.map(conv => {
+            const unread = unreadFrom.includes(Number(conv.id)) && parseInt(userId) !== conv.id;
+            return (
             <Link
               key={conv.id}
               to={`/messages/${conv.id}`}
+              aria-label={unread ? `${conv.nickname || conv.username}, unread messages` : undefined}
               aria-current={parseInt(userId) === conv.id ? 'page' : undefined}
               className={`flex items-center gap-3 min-h-16 px-4 py-3 hover:bg-white/5 border-b border-white/5 transition-colors ${
                 parseInt(userId) === conv.id ? 'bg-white/10' : ''
@@ -405,14 +417,16 @@ const MessagesLayout = () => {
                     {conv.last_message_time ? new Date(conv.last_message_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
                   </span>
                 </div>
-                <p className="text-xs text-gray-400 truncate">{conv.last_message || 'Start a conversation'}</p>
+                <p className={`text-xs truncate ${unread ? 'text-white font-semibold' : 'text-gray-400'}`}>{conv.last_message || 'Say hello'}</p>
               </div>
+              {unread && <span aria-hidden="true" className="w-2.5 h-2.5 shrink-0 rounded-full bg-primary" />}
             </Link>
-          ))}
+            );
+          })}
           {listStatus === 'ready' && conversations.length === 0 && (
             <div className="p-8 text-center text-gray-400">
-              <p>No matches yet.</p>
-              <Link to="/" className="text-primary hover:underline mt-2 inline-flex items-center min-h-11 px-2">Go swipe!</Link>
+              <p>No conversations yet. When someone likes you back, you can message them here.</p>
+              <Link to="/" className="text-primary hover:underline mt-2 inline-flex items-center min-h-11 px-2">Go find your bandmates</Link>
             </div>
           )}
         </div>
@@ -424,8 +438,8 @@ const MessagesLayout = () => {
           <ChatWindow key={userId} />
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-gray-400">
-            <div className="text-6xl mb-4">💬</div>
-            <p className="text-xl">Select a conversation to start chatting</p>
+            <Icon name="messages" className="w-16 h-16 mb-4 text-primary/40" />
+            <p className="text-xl">Pick a conversation to read it here</p>
           </div>
         )}
       </div>

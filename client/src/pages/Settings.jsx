@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import Icon from '../components/Icon';
 import Field from '../components/Field';
 import PasswordRules from '../components/PasswordRules';
-import { emailProblem, passwordProblem } from '../lib/accountRules';
+import { EMAIL_HINT, emailProblem, passwordProblem } from '../lib/accountRules';
 
 const Settings = () => {
   const { user, refreshUser, logout } = useAuth();
@@ -42,6 +42,7 @@ const Settings = () => {
       return;
     }
 
+    const form = e.currentTarget;
     setLoading(true);
     try {
       await api.put('/users/account', {
@@ -54,8 +55,15 @@ const Settings = () => {
       setCurrentPassword('');
       setNewPassword('');
     } catch (error) {
+      const data = error.response?.data;
+      if (data?.field && data.error) {
+        setErrors({ [data.field]: data.error });
+        requestAnimationFrame(() => form.querySelector('[aria-invalid="true"]')?.focus());
+        setLoading(false);
+        return;
+      }
       setFormError(
-        error.response?.data?.error ||
+        data?.error ||
           (error.response ? "Those changes weren't saved. Check your current password and try again." : "Can't reach Bandmate right now. Check your connection and try again.")
       );
     } finally {
@@ -83,7 +91,9 @@ const Settings = () => {
             inputMode="email"
             value={email}
             error={errors.email}
+            hint={EMAIL_HINT}
             onChange={(e) => { setEmail(e.target.value); clearError('email'); }}
+            onBlur={() => { if (email.trim() && email.trim() !== (user?.email || '')) setErrors((prev) => ({ ...prev, email: emailProblem(email) })); }}
           />
 
           <fieldset className="pt-4 border-t border-white/10 space-y-4">

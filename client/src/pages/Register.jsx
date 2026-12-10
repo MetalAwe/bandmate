@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Field from '../components/Field';
 import PasswordRules from '../components/PasswordRules';
-import { emailProblem, passwordProblem } from '../lib/accountRules';
+import { EMAIL_HINT, emailProblem, passwordProblem } from '../lib/accountRules';
 
 const validate = ({ username, email, password }) => {
   const errors = {};
@@ -46,16 +46,23 @@ const Register = () => {
       return;
     }
 
+    const form = e.currentTarget;
     setSubmitting(true);
     try {
       await register(username.trim(), email.trim(), password);
       navigate('/setup');
     } catch (err) {
-      const status = err.response?.status;
-      setFormError(
-        err.response?.data?.error ||
-          (status ? 'That email or username is already taken.' : 'Can\'t reach Bandmate right now. Check your connection and try again.')
-      );
+      const data = err.response?.data;
+      if (data?.field && data.error) {
+        // The server knows which field is wrong: show the message there.
+        setErrors({ [data.field]: data.error });
+        requestAnimationFrame(() => form.querySelector('[aria-invalid="true"]')?.focus());
+      } else {
+        setFormError(
+          data?.error ||
+            (err.response ? "Your account wasn't created. Try again in a moment." : "Can't reach Bandmate right now. Check your connection and try again.")
+        );
+      }
       setSubmitting(false);
     }
   };
@@ -92,7 +99,9 @@ const Register = () => {
             inputMode="email"
             value={email}
             error={errors.email}
+            hint={EMAIL_HINT}
             onChange={(e) => { setEmail(e.target.value); recheck('email', { username, email: e.target.value, password }); }}
+            onBlur={() => { if (email.trim()) setErrors((prev) => ({ ...prev, email: emailProblem(email) })); }}
           />
           <div>
             <Field
