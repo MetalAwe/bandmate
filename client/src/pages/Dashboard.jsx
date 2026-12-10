@@ -8,6 +8,7 @@ import Profile from './Profile';
 import Settings from './Settings';
 import api from '../api';
 import toast from 'react-hot-toast';
+import Icon from '../components/Icon';
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
@@ -51,45 +52,53 @@ const Dashboard = () => {
   }, [location.pathname]); // Re-run check when path changes to update "isViewingChat" logic
 
   const navItems = [
-    { path: '/', label: 'Discover', icon: '🎵' },
-    { path: '/messages', label: 'Messages', icon: '💬' },
-    { path: '/notifications', label: 'Matches', icon: '💖' },
-    { path: '/profile', label: 'Profile', icon: '👤' },
+    { path: '/', label: 'Discover', icon: 'discover' },
+    { path: '/messages', label: 'Messages', icon: 'messages' },
+    { path: '/notifications', label: 'Matches', icon: 'matches' },
+    { path: '/profile', label: 'Profile', icon: 'profile' },
   ];
 
+  const isActive = (path) =>
+    path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
+
+  // Inside a conversation on a phone, the chat takes the whole screen and
+  // its own back button replaces the tab bar.
+  const inChat = /^\/messages\/[^/]+/.test(location.pathname);
+  const isMessages = location.pathname.startsWith('/messages');
+
   return (
-    <div className="flex h-screen bg-dark">
-      {/* Sidebar Navigation */}
-      <aside className="w-64 bg-dark-light border-r border-white/10 flex flex-col">
+    <div className="flex h-dvh bg-dark">
+      {/* Sidebar navigation: tablets and up */}
+      <aside className="hidden md:flex w-60 lg:w-64 shrink-0 bg-dark-light border-r border-white/10 flex-col">
         <div className="p-6">
           <h1 className="text-4xl text-center text-primary">
             Bandmate
           </h1>
         </div>
 
-        <nav className="flex-1 px-4 space-y-2">
+        <nav aria-label="Main" className="flex-1 px-4 space-y-1">
           {navItems.map((item) => (
             <Link
               key={item.path}
               to={item.path}
-              className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
-                (item.path === '/' ? location.pathname === '/' : location.pathname.startsWith(item.path))
-                  ? 'bg-primary/10 text-primary' 
+              aria-current={isActive(item.path) ? 'page' : undefined}
+              className={`flex items-center gap-3 min-h-11 px-4 py-3 rounded-xl transition-colors ${
+                isActive(item.path)
+                  ? 'bg-primary/10 text-primary'
                   : 'text-gray-400 hover:bg-white/5 hover:text-white'
               }`}
             >
-              <span className="text-xl">{item.icon}</span>
+              <Icon name={item.icon} />
               <span className="font-medium">{item.label}</span>
             </Link>
           ))}
         </nav>
 
         <div className="p-4 border-t border-white/10 space-y-4">
-          {/* User Info */}
           <div className="flex items-center gap-3 px-2">
-            <img 
-              src={user?.profile_picture || `https://ui-avatars.com/api/?name=${user?.username}&background=random`} 
-              alt="Profile" 
+            <img
+              src={user?.profile_picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || '')}&background=random`}
+              alt=""
               className="w-10 h-10 rounded-full object-cover border border-white/10"
             />
             <div className="min-w-0">
@@ -98,31 +107,48 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Settings & Logout */}
           <div className="space-y-1">
-            <Link 
+            <Link
               to="/settings"
-              className={`w-full px-4 py-2 text-sm rounded-lg transition-colors text-left flex items-center gap-3 ${
+              aria-current={location.pathname === '/settings' ? 'page' : undefined}
+              className={`w-full min-h-11 px-4 py-2 text-sm rounded-lg transition-colors text-left flex items-center gap-3 ${
                 location.pathname === '/settings' ? 'text-white bg-white/5' : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}
             >
-              <span>⚙️</span>
+              <Icon name="settings" className="w-5 h-5" />
               Settings
             </Link>
-            <button 
-              onClick={logout} 
-              className="w-full px-4 py-2 text-sm text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left flex items-center gap-3"
+            <button
+              type="button"
+              onClick={logout}
+              className="w-full min-h-11 px-4 py-2 text-sm text-gray-400 hover:text-white hover:bg-white/5 rounded-lg transition-colors text-left flex items-center gap-3"
             >
-              <span>🚪</span>
-              Logout
+              <Icon name="logout" className="w-5 h-5" />
+              Log out
             </button>
           </div>
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <main className="flex-1 overflow-y-auto p-6">
+        {/* Phone top bar: the wordmark and the way to settings */}
+        {!inChat && (
+          <header className="md:hidden flex items-center justify-between h-14 shrink-0 pl-4 pr-1.5 bg-dark-light border-b border-white/10">
+            <span className="font-display uppercase text-3xl leading-none tracking-wide text-primary">Bandmate</span>
+            <Link
+              to="/settings"
+              aria-label="Settings"
+              aria-current={location.pathname === '/settings' ? 'page' : undefined}
+              className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
+                location.pathname === '/settings' ? 'text-primary' : 'text-gray-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <Icon name="settings" />
+            </Link>
+          </header>
+        )}
+
+        <main className={`flex-1 min-h-0 overflow-y-auto ${isMessages ? 'lg:p-6' : 'p-4 md:p-6'}`}>
           <Routes>
             <Route path="/" element={<Matching />} />
             <Route path="/messages/*" element={<Messages />} />
@@ -131,6 +157,28 @@ const Dashboard = () => {
             <Route path="/settings" element={<Settings />} />
           </Routes>
         </main>
+
+        {/* Phone tab bar: thumb reach, labels always shown */}
+        {!inChat && (
+          <nav
+            aria-label="Main"
+            className="md:hidden shrink-0 grid grid-cols-4 bg-dark-light border-t border-white/10 pb-[env(safe-area-inset-bottom)]"
+          >
+            {navItems.map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                aria-current={isActive(item.path) ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-1 min-h-14 pt-2 pb-1.5 text-xs font-semibold transition-colors ${
+                  isActive(item.path) ? 'text-primary' : 'text-gray-400 hover:text-white'
+                }`}
+              >
+                <Icon name={item.icon} />
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
     </div>
   );

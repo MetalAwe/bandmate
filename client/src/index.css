@@ -197,3 +197,11 @@
 @keyframes swipe-card-in {
   from { opacity: 0; transform: scale(0.96); }
 }
+
+/* Text fields are touch targets too: never shorter than 44px. */
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+  select {
+    min-height: 2.75rem;
+  }
+}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -7,6 +7,36 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import ProfileSetup from './pages/ProfileSetup';
 
+
+// Phones get toasts at the bottom, above the tab bar and within thumb reach;
+// larger screens keep them in the top-right corner, clear of the content.
+const phoneQuery = '(max-width: 767px)';
+
+const ResponsiveToaster = () => {
+  const [isPhone, setIsPhone] = useState(() => window.matchMedia(phoneQuery).matches);
+
+  useEffect(() => {
+    const mq = window.matchMedia(phoneQuery);
+    const onChange = (e) => setIsPhone(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return (
+    <Toaster
+      position={isPhone ? 'bottom-center' : 'top-right'}
+      containerStyle={isPhone ? { bottom: 'calc(4.5rem + env(safe-area-inset-bottom))' } : undefined}
+      toastOptions={{
+        style: {
+          background: '#201c19',
+          color: '#f5f5f4',
+          border: '1px solid rgba(255, 255, 255, 0.1)',
+          maxWidth: '24rem',
+        },
+      }}
+    />
+  );
+};
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -48,13 +78,7 @@ function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <Toaster position="top-right" toastOptions={{
-          style: {
-            background: '#201c19',
-            color: '#f5f5f4',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-          },
-        }} />
+        <ResponsiveToaster />
         <Router>
           <div className="min-h-screen bg-dark text-white">
             <Routes>

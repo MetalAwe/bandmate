@@ -1,10 +1,11 @@
 import React from 'react';
 
-const ProfileCard = ({ user, isPreview = false }) => {
+// heightClass lets a parent size the card (the swipe deck fits it to the screen).
+const ProfileCard = ({ user, isPreview = false, heightClass }) => {
   if (!user) return null;
 
   return (
-    <div className={`relative w-full max-w-sm mx-auto bg-dark-light rounded-3xl overflow-hidden shadow-2xl border border-white/10 ${isPreview ? 'h-[600px]' : ''}`}>
+    <div className={`relative w-full max-w-sm mx-auto bg-dark-light rounded-3xl overflow-hidden shadow-2xl border border-white/10 ${heightClass || (isPreview ? 'h-[600px]' : '')}`}>
       {/* Image Section */}
       <div className="h-3/5 relative">
         <img

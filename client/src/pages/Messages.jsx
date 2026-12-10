@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, Link, useParams, useLocation } from 'react-router-dom';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
+import Icon from '../components/Icon';
 import ProfileCard from '../components/ProfileCard';
 import toast from 'react-hot-toast';
 
@@ -103,12 +104,13 @@ const ChatWindow = () => {
     <div className="flex flex-col h-full bg-dark relative">
       {/* Profile Modal */}
       {showProfile && otherUser && (
-        <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center p-4" onClick={() => setShowProfile(false)}>
-          <div onClick={e => e.stopPropagation()} className="w-full max-w-sm">
+        <div className="absolute inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center sm:p-4" onClick={() => setShowProfile(false)}>
+          <div onClick={e => e.stopPropagation()} className="w-full sm:max-w-sm max-h-full overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-0">
             <ProfileCard user={otherUser} isPreview={true} />
-            <button 
+            <button
+              type="button"
               onClick={() => setShowProfile(false)}
-              className="mt-4 w-full py-2 bg-white/10 hover:bg-white/20 rounded-lg text-white transition-colors"
+              className="mt-4 w-full min-h-12 py-3 bg-white/10 hover:bg-white/20 rounded-xl text-white font-semibold transition-colors"
             >
               Close
             </button>
@@ -117,22 +119,32 @@ const ChatWindow = () => {
       )}
 
       {/* WhatsApp-style Header */}
-      {otherUser && (
-        <div 
-          className="flex items-center gap-4 p-3 bg-dark-light border-b border-white/10 shadow-sm cursor-pointer hover:bg-white/5 transition-colors"
-          onClick={() => setShowProfile(true)}
+      <div className="flex items-center gap-1 px-1.5 lg:px-0 bg-dark-light border-b border-white/10 shrink-0 min-h-16">
+        <Link
+          to="/messages"
+          aria-label="Back to conversations"
+          className="lg:hidden w-11 h-11 flex items-center justify-center rounded-full text-gray-300 hover:text-white hover:bg-white/5 transition-colors"
         >
-          <img
-            src={otherUser.profile_picture || `https://ui-avatars.com/api/?name=${otherUser.username}&background=random`}
-            alt={otherUser.username}
-            className="w-10 h-10 rounded-full object-cover"
-          />
-          <div>
-            <h3 className="font-bold text-white">{otherUser.nickname || otherUser.username}</h3>
-             {/* Online status could go here */}
-          </div>
-        </div>
-      )}
+          <Icon name="back" />
+        </Link>
+        {otherUser && (
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            className="flex-1 min-w-0 flex items-center gap-3 lg:gap-4 p-2 lg:p-3 rounded-xl lg:rounded-none text-left hover:bg-white/5 transition-colors"
+          >
+            <img
+              src={otherUser.profile_picture || `https://ui-avatars.com/api/?name=${encodeURIComponent(otherUser.username)}&background=random`}
+              alt=""
+              className="w-10 h-10 rounded-full object-cover"
+            />
+            <span className="min-w-0">
+              <span className="block font-bold text-white truncate">{otherUser.nickname || otherUser.username}</span>
+              <span className="block text-xs text-gray-400">View profile</span>
+            </span>
+          </button>
+        )}
+      </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-black/20">
         {loaded && messages.length === 0 && (
@@ -161,13 +173,13 @@ const ChatWindow = () => {
           const isMe = msg.sender_id === user.id;
           return (
             <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[70%] rounded-2xl px-4 py-2 ${
+              <div className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-4 py-2 ${
                 isMe ? 'bg-primary text-ink rounded-br-none' : 'bg-dark-light text-gray-200 rounded-bl-none'
               }`}>
                 {msg.type === 'audio' ? (
                      <div className="flex items-center gap-2">
                      <span className="text-2xl">🎵</span>
-                     <audio controls src={`/uploads/${msg.content}`} className="w-48 h-8" />
+                     <audio controls src={`/uploads/${msg.content}`} className="w-48 sm:w-56 max-w-full h-10" />
                    </div>
                 ) : (
                   <p>{msg.content}</p>
@@ -182,7 +194,7 @@ const ChatWindow = () => {
         {messages.length > 0 && <div ref={messagesEndRef} />}
       </div>
 
-      <form onSubmit={handleSend} className="p-3 bg-dark-light border-t border-white/10 flex gap-2 items-center">
+      <form onSubmit={handleSend} className="p-2 sm:p-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] bg-dark-light border-t border-white/10 flex gap-1.5 sm:gap-2 items-center shrink-0">
         <input
           type="file"
           accept="audio/*"
@@ -193,10 +205,11 @@ const ChatWindow = () => {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="p-2 text-gray-400 hover:text-white transition-colors rounded-full hover:bg-white/10"
-          title="Send Audio File"
+          aria-label="Send an audio clip"
+          title="Send an audio clip"
+          className="w-11 h-11 shrink-0 flex items-center justify-center text-gray-300 hover:text-white transition-colors rounded-full hover:bg-white/10"
         >
-          📎
+          <Icon name="attach" />
         </button>
         
         <input
@@ -205,13 +218,15 @@ const ChatWindow = () => {
           value={newMessage}
           onChange={(e) => setNewMessage(e.target.value)}
           placeholder="Type a message..."
-          className="flex-1 px-4 py-2 bg-dark border border-gray-700 rounded-full focus:ring-2 focus:ring-primary outline-none text-white"
+          aria-label={`Message ${otherUser?.nickname || otherUser?.username || ''}`.trim()}
+          className="flex-1 min-w-0 min-h-11 px-4 py-2 text-base bg-dark border border-gray-700 rounded-full focus:ring-2 focus:ring-primary outline-none text-white"
         />
         <button
           type="submit"
-          className="p-2 bg-primary text-ink rounded-full hover:bg-primary-hover transition-colors w-10 h-10 flex items-center justify-center shadow-lg"
+          aria-label="Send message"
+          className="w-11 h-11 shrink-0 bg-primary text-ink rounded-full hover:bg-primary-hover transition-colors flex items-center justify-center shadow-lg"
         >
-          ➤
+          <Icon name="send" />
         </button>
       </form>
     </div>
@@ -240,9 +255,9 @@ const MessagesLayout = () => {
   }, [userId]);
 
   return (
-    <div className="flex h-[calc(100vh-64px)] bg-dark overflow-hidden">
-      {/* Sidebar - Conversation List */}
-      <div className="w-1/4 min-w-[250px] border-r border-white/10 flex flex-col bg-dark-light/50">
+    <div className="flex h-full bg-dark overflow-hidden lg:rounded-2xl lg:border lg:border-white/10">
+      {/* Conversation list: the whole screen on phones until a chat is open */}
+      <div className={`${userId ? 'hidden lg:flex' : 'flex'} w-full lg:w-80 lg:shrink-0 lg:border-r border-white/10 flex-col bg-dark-light/50`}>
         <div className="p-4 border-b border-white/10">
           <h2 className="text-4xl text-white">Messages</h2>
         </div>
@@ -251,7 +266,8 @@ const MessagesLayout = () => {
             <Link
               key={conv.id}
               to={`/messages/${conv.id}`}
-              className={`flex items-center gap-3 p-3 hover:bg-white/5 border-b border-white/5 transition-colors ${
+              aria-current={parseInt(userId) === conv.id ? 'page' : undefined}
+              className={`flex items-center gap-3 min-h-16 px-4 py-3 hover:bg-white/5 border-b border-white/5 transition-colors ${
                 parseInt(userId) === conv.id ? 'bg-white/10' : ''
               }`}
             >
@@ -274,14 +290,14 @@ const MessagesLayout = () => {
           {conversations.length === 0 && (
             <div className="p-8 text-center text-gray-400">
               <p>No matches yet.</p>
-              <Link to="/" className="text-primary hover:underline mt-2 block">Go swipe!</Link>
+              <Link to="/" className="text-primary hover:underline mt-2 inline-flex items-center min-h-11 px-2">Go swipe!</Link>
             </div>
           )}
         </div>
       </div>
 
       {/* Main Content - Chat Window */}
-      <div className="flex-1 flex flex-col min-w-0 bg-dark">
+      <div className={`${userId ? 'flex' : 'hidden lg:flex'} flex-1 flex-col min-w-0 bg-dark`}>
         {userId ? (
           <ChatWindow key={userId} />
         ) : (

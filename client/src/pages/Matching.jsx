@@ -165,7 +165,7 @@ const Matching = () => {
                 <button
                   key={inst}
                   onClick={() => togglePreference('instruments', inst)}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+                  className={`inline-flex items-center min-h-11 px-4 py-1.5 rounded-full text-sm font-medium transition-all ${
                     preferences.instruments.includes(inst)
                       ? 'bg-primary text-ink border border-primary'
                       : 'bg-dark border border-gray-700 text-gray-400 hover:border-gray-500'
@@ -184,7 +184,7 @@ const Matching = () => {
                 <button
                   key={genre}
                   onClick={() => togglePreference('genres', genre)}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+                  className={`inline-flex items-center min-h-11 px-4 py-1.5 rounded-full text-sm font-medium transition-all ${
                     preferences.genres.includes(genre)
                       ? 'bg-secondary text-ink border border-secondary'
                       : 'bg-dark border border-gray-700 text-gray-400 hover:border-gray-500'
@@ -233,16 +233,17 @@ const Matching = () => {
   const currentProfile = profiles[currentIndex];
 
   return (
-    <div className="flex flex-col items-center justify-center h-full p-4">
+    <div className="flex flex-col items-center h-full md:py-2">
       {matchScreen}
       <p className="sr-only" aria-live="polite">{announcement}</p>
-      <div className="w-full max-w-sm mb-6">
+      {/* The card takes what space is left, so the buttons below never leave the screen */}
+      <div className="w-full max-w-sm flex-1 min-h-[22rem] max-h-[600px] flex flex-col justify-center">
         <SwipeCard key={currentProfile.id} ref={cardRef} onCommit={commitSwipe} disabled={busy}>
-          <ProfileCard user={currentProfile} isPreview={true} />
+          <ProfileCard user={currentProfile} isPreview={true} heightClass="h-full" />
         </SwipeCard>
       </div>
 
-      <div className="flex gap-6">
+      <div className="flex gap-6 pt-4 shrink-0">
         <button
           type="button"
           onClick={() => commitSwipe('pass')}
@@ -265,10 +266,10 @@ const Matching = () => {
         </button>
       </div>
 
-      <p className="mt-4 text-sm text-gray-400 hidden [@media(pointer:fine)]:block">
+      <p className="mt-3 shrink-0 text-sm text-gray-400 hidden [@media(pointer:fine)]:block">
         Drag the card, or press <kbd className="font-sans font-semibold text-gray-200">←</kbd> to pass and <kbd className="font-sans font-semibold text-gray-200">→</kbd> to like
       </p>
-      <p className="mt-4 text-sm text-gray-400 hidden [@media(pointer:coarse)]:block">
+      <p className="mt-3 shrink-0 text-sm text-gray-400 hidden [@media(pointer:coarse)]:block">
         Swipe the card right to like, left to pass
       </p>
     </div>

@@ -143,7 +143,7 @@ const SwipeCard = forwardRef(({ children, onCommit, disabled = false }, ref) => 
   };
 
   return (
-    <div className="swipe-card-enter">
+    <div className="swipe-card-enter h-full">
       <div
         ref={cardRef}
         onPointerDown={onPointerDown}
@@ -151,7 +151,7 @@ const SwipeCard = forwardRef(({ children, onCommit, disabled = false }, ref) => 
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onDragStart={(e) => e.preventDefault()}
-        className={`relative select-none ${disabled ? '' : 'cursor-grab active:cursor-grabbing'}`}
+        className={`relative h-full select-none ${disabled ? '' : 'cursor-grab active:cursor-grabbing'}`}
         style={{ touchAction: 'pan-y', willChange: 'transform' }}
       >
         {children}

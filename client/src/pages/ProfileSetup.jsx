@@ -212,7 +212,7 @@ const ProfileSetup = () => {
                   key={inst}
                   type="button"
                   onClick={() => toggleSelection(selectedInstruments, setSelectedInstruments, inst)}
-                  className={`px-3 py-1 rounded-full text-sm transition-colors ${
+                  className={`inline-flex items-center min-h-11 px-4 py-1.5 rounded-full text-sm transition-colors ${
                     selectedInstruments.includes(inst)
                       ? 'bg-primary text-ink'
                       : 'bg-dark/50 text-gray-400 hover:bg-dark/80'
@@ -232,7 +232,7 @@ const ProfileSetup = () => {
                   key={genre}
                   type="button"
                   onClick={() => toggleSelection(selectedGenres, setSelectedGenres, genre)}
-                  className={`px-3 py-1 rounded-full text-sm transition-colors ${
+                  className={`inline-flex items-center min-h-11 px-4 py-1.5 rounded-full text-sm transition-colors ${
                     selectedGenres.includes(genre)
                       ? 'bg-secondary text-ink'
                       : 'bg-dark/50 text-gray-400 hover:bg-dark/80'
@@ -252,7 +252,7 @@ const ProfileSetup = () => {
                   key={item}
                   type="button"
                   onClick={() => toggleSelection(selectedInterests, setSelectedInterests, item)}
-                  className={`px-3 py-1 rounded-full text-sm transition-colors ${
+                  className={`inline-flex items-center min-h-11 px-4 py-1.5 rounded-full text-sm transition-colors ${
                     selectedInterests.includes(item)
                       ? 'bg-accent text-ink'
                       : 'bg-dark/50 text-gray-400 hover:bg-dark/80'

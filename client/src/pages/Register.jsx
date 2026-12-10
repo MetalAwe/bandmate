@@ -101,7 +101,7 @@ const Register = () => {
         
         <p className="text-center text-gray-400">
           Already have an account?{' '}
-          <Link to="/login" className="text-primary hover:underline">
+          <Link to="/login" className="inline-block py-3 -my-3 px-1 text-primary hover:underline">
             Login
           </Link>
         </p>

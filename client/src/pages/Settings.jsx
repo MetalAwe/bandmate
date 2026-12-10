@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import api from '../api';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import Icon from '../components/Icon';
 
 const Settings = () => {
-  const { user, refreshUser } = useAuth();
+  const { user, refreshUser, logout } = useAuth();
   const [email, setEmail] = useState(user?.email || '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -63,10 +64,10 @@ const Settings = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto p-8">
-      <h2 className="text-4xl mb-8 text-white">Account Settings</h2>
+    <div className="max-w-2xl mx-auto md:p-8">
+      <h2 className="text-4xl mb-6 md:mb-8 text-white">Account Settings</h2>
       
-      <div className="bg-dark-light p-8 rounded-2xl border border-white/10 shadow-xl">
+      <div className="bg-dark-light p-5 sm:p-8 rounded-2xl border border-white/10 shadow-xl">
         <form onSubmit={handleUpdate} className="space-y-6">
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-2">Email Address</label>
@@ -116,6 +117,16 @@ const Settings = () => {
           </button>
         </form>
       </div>
+
+      {/* On phones there is no sidebar, so logging out lives here */}
+      <button
+        type="button"
+        onClick={logout}
+        className="md:hidden mt-6 w-full min-h-12 px-4 py-3 rounded-xl border border-white/15 text-gray-200 font-semibold flex items-center justify-center gap-2 hover:bg-white/5 transition-colors"
+      >
+        <Icon name="logout" className="w-5 h-5" />
+        Log out
+      </button>
     </div>
   );
 };
