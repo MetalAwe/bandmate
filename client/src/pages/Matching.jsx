@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
 import ProfileCard from '../components/ProfileCard';
@@ -27,7 +27,9 @@ const Matching = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [showPreferences, setShowPreferences] = useState(true);
+  const routerLocation = useLocation();
+  // Fresh from setup: go straight to the deck rather than the filter screen.
+  const [showPreferences, setShowPreferences] = useState(() => !routerLocation.state?.fromSetup);
   const [preferences, setPreferences] = useState({
     instruments: [],
     genres: []
@@ -40,7 +42,7 @@ const Matching = () => {
     }
   }, [showPreferences]);
 
-  const fetchProfiles = async () => {
+  const fetchProfiles = async (prefs = preferences) => {
     try {
       setLoading(true);
       setLoadError(false);
@@ -48,14 +50,14 @@ const Matching = () => {
       let filteredProfiles = res.data;
 
       // Apply client-side filtering based on preferences
-      if (preferences.instruments.length > 0) {
+      if (prefs.instruments.length > 0) {
         filteredProfiles = filteredProfiles.filter(p => 
-          toList(p.instruments).some(i => preferences.instruments.includes(i))
+          toList(p.instruments).some(i => prefs.instruments.includes(i))
         );
       }
-      if (preferences.genres.length > 0) {
+      if (prefs.genres.length > 0) {
         filteredProfiles = filteredProfiles.filter(p => 
-          toList(p.genres).some(g => preferences.genres.includes(g))
+          toList(p.genres).some(g => prefs.genres.includes(g))
         );
       }
 
@@ -272,7 +274,7 @@ const Matching = () => {
         <p className="text-gray-400 mb-6">Check your connection, then try again.</p>
         <button
           type="button"
-          onClick={fetchProfiles}
+          onClick={() => fetchProfiles()}
           className="min-h-12 px-6 py-3 bg-primary text-ink rounded-xl font-bold hover:bg-primary-hover transition-colors"
         >
           Try again
@@ -283,26 +285,80 @@ const Matching = () => {
 
   if (currentIndex >= profiles.length) {
     const filtered = preferences.instruments.length > 0 || preferences.genres.length > 0;
+    // What a fuller profile would still need: the one thing worth doing while you wait.
+    const missing = [
+      !user?.profile_picture && 'a photo',
+      !(user?.bio || '').trim() && 'a bio',
+      toList(user?.instruments).length === 0 && 'your instruments',
+    ].filter(Boolean);
+
+    const secondary = 'min-h-11 inline-flex items-center justify-center px-4 rounded-lg text-gray-200 font-semibold hover:bg-white/5 transition-colors';
+
     return (
-      <div className="flex flex-col items-center justify-center h-full text-center p-6">
+      <div className="flex flex-col items-center justify-center min-h-full text-center py-6">
         {matchScreen}
         <p className="sr-only" aria-live="polite">{announcement}</p>
         <Icon name="discover" className="w-16 h-16 mb-4 text-primary/60" />
-        <h2 className="text-4xl text-white mb-2">That's everyone for now</h2>
-        <p className="text-gray-400 mb-6 max-w-xs">
-          {filtered ? 'No one else matches your filters. Widen them to see more musicians.' : 'Check back later for more musicians.'}
+        <h2 className="text-4xl text-white mb-2">
+          {filtered ? 'No one else matches your filters' : "That's everyone for now"}
+        </h2>
+        <p className="text-gray-300 mb-6 max-w-sm">
+          {filtered
+            ? 'There may be more musicians outside the instruments and genres you picked.'
+            : "You've seen every musician on Bandmate right now. New people join all the time."}
         </p>
-        <button
-          type="button"
-          onClick={() => {
-            flushPendingPass();
-            setCurrentIndex(0);
-            setShowPreferences(true);
-          }}
-          className="min-h-11 px-6 py-2 bg-dark-light border border-gray-500 rounded-lg text-white hover:bg-white/5 transition-colors"
-        >
-          Change filters
-        </button>
+
+        <div className="w-full max-w-xs flex flex-col gap-2">
+          {filtered ? (
+            <button
+              type="button"
+              onClick={() => {
+                flushPendingPass();
+                const everyone = { instruments: [], genres: [] };
+                setPreferences(everyone);
+                fetchProfiles(everyone);
+              }}
+              className="min-h-12 px-6 py-3 bg-primary text-ink rounded-xl font-bold hover:bg-primary-hover transition-colors"
+            >
+              Show everyone
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => { flushPendingPass(); fetchProfiles(); }}
+              className="min-h-12 px-6 py-3 bg-primary text-ink rounded-xl font-bold hover:bg-primary-hover transition-colors"
+            >
+              Check for new musicians
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              flushPendingPass();
+              setCurrentIndex(0);
+              setShowPreferences(true);
+            }}
+            className={secondary}
+          >
+            Change filters
+          </button>
+        </div>
+
+        <nav aria-label="While you wait" className="mt-6 flex flex-wrap justify-center gap-x-2 border-t border-white/10 pt-4 w-full max-w-xs">
+          <Link to="/notifications" className={secondary}>See your matches</Link>
+          <Link to="/messages" className={secondary}>Open messages</Link>
+        </nav>
+
+        {missing.length > 0 && (
+          <div className="mt-6 w-full max-w-xs rounded-xl border border-white/10 bg-dark-light p-4 text-left">
+            <p className="text-sm text-gray-200">
+              Your profile has no {missing.length === 1 ? missing[0] : `${missing.slice(0, -1).join(', ')} or ${missing.at(-1)}`} yet. Add {missing.length === 1 ? 'it' : 'them'} so people have more to go on when you appear in their deck.
+            </p>
+            <Link to="/setup" className="mt-2 min-h-11 inline-flex items-center font-semibold text-primary hover:underline">
+              Finish your profile
+            </Link>
+          </div>
+        )}
         {undoBar}
       </div>
     );

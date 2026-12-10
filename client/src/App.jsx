@@ -39,10 +39,14 @@ const ResponsiveToaster = () => {
   );
 };
 
-const PrivateRoute = ({ children }) => {
+// requireProfile: the main app needs a finished profile (an age is the one
+// thing Discover can't do without), so unfinished ones go to setup first.
+const PrivateRoute = ({ children, requireProfile = false }) => {
   const { user, loading } = useAuth();
   if (loading) return <AppSkeleton />;
-  return user ? children : <Navigate to="/login" />;
+  if (!user) return <Navigate to="/login" />;
+  if (requireProfile && !user.age) return <Navigate to="/setup" replace />;
+  return children;
 };
 
 class ErrorBoundary extends React.Component {
@@ -92,7 +96,7 @@ function App() {
                 </PrivateRoute>
               } />
               <Route path="/*" element={
-                <PrivateRoute>
+                <PrivateRoute requireProfile>
                   <Dashboard />
                 </PrivateRoute>
               } />
