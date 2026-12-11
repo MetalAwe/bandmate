@@ -40,6 +40,8 @@ async function setup() {
         genres JSON,
         interests JSON,
         age INT,
+        location_lat DOUBLE,
+        location_lon DOUBLE,
         social_links JSON,
         profile_picture TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP

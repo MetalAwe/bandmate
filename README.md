@@ -81,7 +81,17 @@ Built with a modern, robust stack designed for performance and scalability:
 
     Generate a secret with `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
 
-4.  **Run the App**
+4.  **Set up the database**
+
+    With MariaDB running, create the tables (first time only), then bring an existing database up to date. Both are safe to run again.
+
+    ```bash
+    cd server
+    node setup_db.js
+    node migrate.js
+    ```
+
+5.  **Run the App**
 
     ```bash
     # Terminal 1: Application Server
@@ -93,5 +103,5 @@ Built with a modern, robust stack designed for performance and scalability:
     npm run dev
     ```
 
-5.  **Jam!**
+6.  **Jam!**
     Open `http://localhost:5173` in your browser.
